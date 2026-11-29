@@ -26,9 +26,9 @@ from abl_common import run_name, tag as out_tag  # noqa: E402,F401
 S3 = [919, 2, 3]
 TARGETS_DIR = "/home/azr/projects/def-maxwl/azr/data/DATA_FIBER/regions/targets"
 ALL_ASSAYS = ["atac", "h3k4me3", "h3k27ac", "ctcf", "h3k4me1", "h3k36me3", "h3k27me3", "h3k9me3"]
-ORDER = ["Rules-S", "MLP-S", "R1a-S", "Pair-S", "DEV4NF", "R1a-A", "R1a-B"]
+ORDER = ["Rules-S", "MLP-S", "R1a-S", "R1a+F-S", "Pair-S", "DEV4NF", "R1a-A", "R1a-B"]
 COL = {"Rules-S": "#9e9e9e", "MLP-S": "#4a90d9", "R1a-S": "#eb6834", "Pair-S": "#1baf7a", "DEV4NF": "#606060",
-       "R1a-A": "#c9a227", "R1a-B": "#8c3fb8"}
+       "R1a-A": "#c9a227", "R1a-B": "#8c3fb8", "R1a+F-S": "#b5651d"}
 MODEL_UNDER_TEST = "R1a-S"
 
 SETUPS = {
@@ -57,7 +57,8 @@ SETUPS = {
         "xi_samples": ["HG008_3E4", "GM25455_LCL", "HEK293T_200U"],
         "models": {"R1a-S": ("sR1a", S3), "DEV4NF": ("noFIRE", [919, 2]), "Pair-S": ("sPair", S3),
                    "MLP-S": ("sMLP", S3), "Rules-S": ("sRules", [919]), "R1a-A": ("mixR1a", S3),
-                   "R1a-B": ("mixR1aB", S3)},
+                   "R1a-B": ("mixR1aB", S3),
+                   "R1a+F-S": ("sHC", S3)},   # added 29 Nov, after scoring (protocol change log)
     },
     "dryrun": {
         "out": "plots/sealed_dryrun",

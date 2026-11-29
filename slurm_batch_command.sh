@@ -81,6 +81,8 @@ case "${CELL:-gm12878}" in
   s_pair)  DATA=data39_HCT116_MCF_7_200U;         EVAL=eval39_mix_bal_HCT116_MCF_7_200U_chr21_mini; PREFIX=SEALED_PAIR;  MODEL=model16_uct_mid_8A_no_fire_msp ;;
   s_mlp)   DATA=data38_mix_bal_HCT116_MCF_7_200U; EVAL=eval39_mix_bal_HCT116_MCF_7_200U_chr21_mini; PREFIX=SEALED_MLP;   MODEL=model22_mlp_handcrafted ;;
   s_rules) DATA=data38_mix_bal_HCT116_MCF_7_200U; EVAL=eval39_mix_bal_HCT116_MCF_7_200U_chr21_mini; PREFIX=SEALED_RULES; MODEL=model24_rules; TRAIN=train05 ;;
+  # R1a+F-S (29 Nov, added after the sealed scoring, protocol change log): the network + the 31 features, 3 seeds
+  s_hc)    DATA=data38_mix_bal_HCT116_MCF_7_200U; EVAL=eval39_mix_bal_HCT116_MCF_7_200U_chr21_mini; PREFIX=SEALED_HC;    MODEL=model23_uct_mid_8A_no_fire_msp_handcrafted ;;
   *) echo "Unknown CELL=${CELL}"; exit 1 ;;
 esac
 if [ -n "${SEED:-}" ]; then PREFIX="${PREFIX}_seed${SEED}"; fi

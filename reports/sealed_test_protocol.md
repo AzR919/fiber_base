@@ -253,3 +253,10 @@ These follow from the dev results. They are not a reason to change anything:
   readouts (section 5). Nothing else changed: no new region strata or metrics were added (more of them would invite
   choosing metrics that flatter the model). P3 kept as frozen, with a caveat on fiber-origin AUC added under the
   endpoint table. Expected passes updated to P2–P5 and P7.
+- 29 Nov (user, **after** the chr19 scoring; written before the new runs were trained): **R1a+F-S added** as a
+  secondary model, no pass / fail: the R1a network with the 31 hand-crafted features as extra input channels
+  (`model23`, `train04`, 3 seeds, HCT116 + MCF-7 mixtures, `data38`), the ladder's top rung on dev. It completes the
+  ladder on the sealed pair; the recipe was fixed on dev and nothing is tuned on chr19. It gets the same scoring jobs
+  as the other models (pair eval `eval33`, mixture eval `eval34`, CTCF / poised and XI molecules) and is reported as
+  an addition made after scoring. **Prediction from dev, written now:** R1a+F-S = R1a-S within noise on bulk (dev:
+  |Δ| ≤ 0.01 on own-track and mixture r), and its CTCF footprint effect the same or slightly weaker.

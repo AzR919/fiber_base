@@ -78,6 +78,10 @@ Write the draft from the results we have. No new experiments before it (the idea
 - **The sealed test is done** (chr19, HCT116 + MCF-7; `sealed_test_protocol.md`, report `Nov_29_sealed.md`, jobs
   and steps in `TODONE_26_11.md` 27–29 Nov). Outputs on nibi (`results/26-11-28_*`, `26-11-29_*`, `plots/sealed/`).
   Nucleosome positioning at CTCF and the CTCF specificity test were left out of it (deferred).
+  - **Added after scoring (29 Nov, user): R1a+F-S**, the ladder's top rung on the sealed pair (secondary, protocol
+    change log with the dev prediction). Training on nibi `2026-11-29_04`–`06` (`CELL=s_hc`, 3 seeds), safety
+    resumes `_07`–`_09`. Then: `ONLY=R1a+F-S START=<NN> bash plots_code/sealed/score_sealed.sh` (12 scoring jobs +
+    the analysis), a marked section in `Nov_29_sealed.md`, and the model in `Nov_30.md`'s bulk table.
 
 ## 1. Main direction: the mixture-trained model (details: `TODO_extended.md` §2)
 

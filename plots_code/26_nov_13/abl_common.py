@@ -29,12 +29,14 @@ MODELS = {
     "sPair": "SEALED_PAIR_data39_HCT116_MCF_7_200U_model16_uct_mid_8A_no_fire_msp_train04",
     "sMLP": "SEALED_MLP_data38_mix_bal_HCT116_MCF_7_200U_model22_mlp_handcrafted_train04",
     "sRules": "SEALED_RULES_data38_mix_bal_HCT116_MCF_7_200U_model24_rules_train05",
+    # added 29 Nov, after the sealed scoring: the ladder's top rung on the sealed pair (protocol change log)
+    "sHC": "SEALED_HC_data38_mix_bal_HCT116_MCF_7_200U_model23_uct_mid_8A_no_fire_msp_handcrafted_train04",
 }
 FLAGS = {"DEV4": [1, 1, 1, 1, 1], "noFIRE": [1, 1, 1, 1, 0], "m6aCpG": [1, 1, 0, 0, 0], "noAcc": [0, 1, 0, 0, 0],
          "noCpG": [1, 0, 1, 1, 1], "mixR0": [1, 1, 1, 1, 0], "mixR1a": [1, 1, 1, 1, 0], "pairNF": [1, 1, 1, 1, 0],
          "mixR1aB": [1, 1, 1, 1, 0], "pairNFB": [1, 1, 1, 1, 0],
          **{k: [1, 1, 1, 1, 0] for k in ["rulesA", "rulesB", "mlpA", "mlpB", "hcA", "hcB",
-                                         "sR1a", "sPair", "sMLP", "sRules"]}}
+                                         "sR1a", "sPair", "sMLP", "sRules", "sHC"]}}
 NAMES = {"DEV4": "DEV4 (all inputs)", "noFIRE": "no FIRE", "m6aCpG": "m6A + CpG", "noAcc": "no accessibility",
          "noCpG": "no CpG", "mixR0": "R0 mixture (GM12878 + HepG2)", "mixR1a": "R1a mixture (GM12878 + HepG2)",
          "pairNF": "pair (GM12878 + HepG2, own tracks)", "mixR1aB": "R1a mixture (K562 + H1)",
@@ -43,7 +45,8 @@ NAMES = {"DEV4": "DEV4 (all inputs)", "noFIRE": "no FIRE", "m6aCpG": "m6A + CpG"
          "mlpB": "MLP on features (K562 + H1)", "hcA": "network + features (GM12878 + HepG2)",
          "hcB": "network + features (K562 + H1)",
          "sR1a": "R1a-S (HCT116 + MCF-7 mixtures)", "sPair": "Pair-S (HCT116 + MCF-7, own tracks)",
-         "sMLP": "MLP-S (HCT116 + MCF-7 mixtures)", "sRules": "Rules-S (HCT116 + MCF-7 mixtures)"}
+         "sMLP": "MLP-S (HCT116 + MCF-7 mixtures)", "sRules": "Rules-S (HCT116 + MCF-7 mixtures)",
+         "sHC": "R1a+F-S (HCT116 + MCF-7 mixtures, network + features)"}
 
 
 # Training seeds: 919 (the default, runs above) and 2 (second seed, 11 Nov; slurm_batch_command.sh SEED=2 puts

@@ -1173,3 +1173,46 @@ MLP has no CTCF footprint effect.
 **Then, in the discussion:** pretrained models vs training on the sample (P3 failed on the sealed pair, dev transfer
 to unseen pairs was poor; `Nov_29_sealed.md` §2), the synthetic 0.5 mixtures as the main limitation, and a real mixed
 sample (plant data) as the next step (`TODO.md`, "Now: the paper draft").
+
+**Limitations, for the paper's limitations section** (29 Nov; ★ = must be in the paper, the rest shorter or in the
+methods):
+1. **The mixture setup.**
+   - ★ Two cell lines at a fixed 0.5 share only; real samples have many cell types at unknown shares.
+   - ★ The mixture target is built, not measured: the average of two cells' ENCODE fold-change tracks. A real ChIP on
+     a mixed sample is one experiment, with its own input and normalisation, not that average.
+   - The share is known and used (stacks balanced to exactly 0.5); in a real sample it is unknown and varies.
+   - ★ Each cell is one Fiber-seq library, so cell identity is confounded with library / batch: part of the
+     fiber-origin AUC could be library differences. The random split controls only within a library; the dev library
+     control (HepG2 at two digestion levels: |AUC − 0.5| 0.04–0.09 vs 0.17–0.25 for real pairs) says the effect is
+     small, on one cell.
+2. **What the evidence can show.**
+   - ★ No per-molecule ground truth: direction, not per-molecule level (calibration).
+   - ★ Some biology tests partly test the inputs: CpG methylation is an input and silenced X promoters are methylated,
+     so XI can pass via "methylated → silent"; CpG flips show sensitivity to that input, not that the effect is true.
+     Consistent with known biology, but not beyond a rule (the rules model passes several).
+   - The poised test's truth is itself debated (a mix of molecules, or both marks on one).
+   - H3K36me3 and H3K9me3 have bulk accuracy only, no per-molecule test.
+   - The models learn correlations, sometimes wrong ones: low H3K27me3 on methylated fibers (fails at H1's methylated
+     Polycomb domains); H3K27me3 on the Xi wrong for every dev-trained model.
+3. **Data and model scope.**
+   - ★ Cell lines only, mostly cancer lines; no primary cells or tissue; human only.
+   - Little training data: train chr20, validation chr22, evaluation chr21 (dev) / chr19 (sealed); scaling with more
+     of the genome unknown.
+   - Limited context: broad marks (H3K36me3, H3K27me3, H3K9me3) span more than the window and often more than a
+     fiber; they are the weakest assays.
+   - Supervision quality: noisy ENCODE tracks (models at ~0.65–0.75 of the replicate ceiling); no ATAC for H1.
+   - Pair is a ceiling only for this supervision (it trains on bulk too), not an upper bound on per-molecule truth.
+4. **Statistics and test hygiene.**
+   - ★ One sealed pair, one sealed chromosome, 3 seeds; P3 shows one pair can't settle pretrained vs own sample.
+   - Seed sensitivity: molecule readouts move 2–10× between seeds; the CTCF effect vanished in a few dev runs (seed
+     means and per-seed reporting used throughout).
+   - Dev hygiene: the held-out cells were evaluated on chr21 before the sealed test (disclosed, protocol); R1a+F-S was
+     added after the sealed scoring (change log).
+5. **Comparisons.**
+   - No external baselines: no sequence-to-function model on bulk; check whether any published method imputes histone
+     marks per molecule from Fiber-seq before claiming none does.
+   - C2 inconclusive (two dev pairs, one sealed pair).
+
+Cheap to soften before submission: the library confound (cite the dev library control) and the external bulk
+baseline. The rest goes in a short "Limitations and future work" paragraph: measured mixture targets and real mixed
+samples (plant data), per-molecule ground truth (e.g. DiMeLo-seq, T8), more sealed pairs for C2.
