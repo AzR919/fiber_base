@@ -5,6 +5,11 @@ what was done, the result in a line, and where the details are. Open work stays 
 
 ## 29 Nov
 
+- **CTCF "one locus, different fibers" figures (separate from the sealed test, reusing its R1a-S models and cells):**
+  every fiber at the chr19 bound sites (footprint ~3.1 vs open ~1.5 vs nucleosome ~0.6 predicted CTCF) and single
+  sites (3 bound per cell picked from fiber states only, plus an unbound control; per-bp job `2026-11-29_02`):
+  footprinted fibers get more predicted CTCF than open ones at every site in every seed. `reports/Nov_30.md`,
+  `plots_code/26_nov_30/`, `plots/26_nov_30/`.
 - **Plan after the sealed test (user):** next is the paper draft from the results we have (per-molecule imputation is
   possible, shown on perfect synthetic 0.5 mixtures; limitation and a real sample, e.g. the plant data, as the next
   step). Realistic mixtures, a pretrained-transfer sweep and an external bulk baseline are parked as ideas.
