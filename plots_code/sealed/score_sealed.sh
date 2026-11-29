@@ -62,11 +62,12 @@ while IFS="|" read -r label tag run; do
       --export=ALL,EVAL_SET=one,RUN="$run",BASELINE=0,CONFIGS="$E/eval34_sealed_mix_bal_HCT116_MCF_7_chr19.yaml $E/eval35_sealed_split_HCT116_chr19_mini.yaml $E/eval36_sealed_split_MCF_7_chr19_mini.yaml $E/eval37_sealed_pair_HCT116_MCF_7_chr19_mini.yaml $E/eval38_sealed_shuffle_pair_HCT116_MCF_7_chr19_mini.yaml" \
       slurm_batch_command_eval.sh
   else
+    EP=""; [ "$label" = "Rules-S" ] && EP=",EPOCH=3"   # train05: 3 epochs (the eval script defaults to 15)
     sub "eval_sealed_pair_$tag" $EVAL_SZ --time=$T_PAIR \
-      --export=ALL,EVAL_SET=one,RUN="$run",CONFIGS="$E/eval33_sealed_pair_HCT116_MCF_7_chr19.yaml" \
+      --export=ALL,EVAL_SET=one,RUN="$run"$EP,CONFIGS="$E/eval33_sealed_pair_HCT116_MCF_7_chr19.yaml" \
       slurm_batch_command_eval.sh
     sub "eval_sealed_mix_$tag" $EVAL_SZ --time=$T_MIX \
-      --export=ALL,EVAL_SET=one,RUN="$run",BASELINE=0,CONFIGS="$E/eval34_sealed_mix_bal_HCT116_MCF_7_chr19.yaml" \
+      --export=ALL,EVAL_SET=one,RUN="$run"$EP,BASELINE=0,CONFIGS="$E/eval34_sealed_mix_bal_HCT116_MCF_7_chr19.yaml" \
       slurm_batch_command_eval.sh
   fi
   sub "molecules_sealed_ctcf_poised_$tag" $MOL_SZ --time=$T_CTCF_POISED \
