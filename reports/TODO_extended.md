@@ -2,8 +2,7 @@
 
 The full plan and every floating idea: the hypothesis, the main plan (§2), the test catalogue (T1–T11), the
 comparison ladder, the implementation list, the engineering backlog, model ideas, and the registry of reference
-models. The **current**
-plan (what we run now, max two pages) is `TODO.md`; ideas move from here to there when they become current.
+models, and the paper's argument (§10). The **current** plan (what we run now, max two pages) is `TODO.md`; ideas move from here to there when they become current.
 Metric definitions: `metrics/README.md` / `metrics/APPENDIX.md`. Background and motivation: the directed-reading
 report, Chapter 4 (Fiber Imputation: Setup and Future Directions).
 
@@ -1111,3 +1110,66 @@ under `results/`. All V1 unless noted. Same setup unless noted: chr20, half cCRE
 - **Arabidopsis data from Christine:** a new organism and genome; a strong generalisation test, but needs a new
   data setup (genome, plant ChIP tracks).
 
+
+## 10. The paper's argument (29 Nov, user + Claude)
+
+The order of the argument for the draft, and what each step can and can't show. Numbers from the sealed test
+(`Nov_29_sealed.md`); dev numbers in the reports cited there.
+
+**Two claims, kept apart and shown in this order.** A: per-molecule imputation is possible (a fiber's predictions
+carry real information about that molecule). B: mixture supervision is enough (training on the mixture's bulk loses
+little against training on each cell's own track). A is shown first on the **own-track models** (Pair, DEV4NF), the
+standard and easiest supervision, so feasibility is settled before mixtures come in. B then shows the mixture model
+(R1a) reaches the same, without the information the own-track models had. Each step tests its models directly
+against biology with a known answer; neither borrows the other's result, so the argument is not circular. (Using the
+Pair comparison, P4, as evidence for A would be.) The distinction that matters is own-track vs mixture supervision,
+not one cell vs several, so no single-cell-type specialist is needed.
+
+**A. Per-molecule imputation is possible (own-track models: Pair-S on the sealed cells, Pair and DEV4NF on dev).**
+There is no per-molecule ground truth, so no single readout proves it; the evidence together does:
+1. **The molecules add up to the right bulk.** Own-track r is computed on the average of the per-fiber predictions
+   over a cell's fibers. On the unseen chromosome that average matches the measured track (Pair-S 0.61 / 0.55, ~0.7
+   of the ENCODE replicate ceiling). So the per-molecule predictions are on the right scale and at the right loci. A
+   necessary condition, not a sufficient one: many sets of per-molecule values share the same mean, so it says
+   nothing about any single molecule's level.
+2. **Molecules within one cell and one locus differ the way known biology says** (the biology tests, the only
+   within-cell evidence). Pair-S on the sealed cells (secondary readouts of the same frozen scripts):
+   - **CTCF footprints** (same site: footprinted fibers get more CTCF): H1 0.81–1.18 in every seed, both cells;
+   - **X inactivation** (same promoter, two copies: active marks on the active copy's fibers): ATAC, H3K4me3 and
+     H3K27ac pass in all 3 unseen lines;
+   - **CpG flips** (changing one molecule's methylation changes its marks locally, in the known direction): every
+     run;
+   - **poised tiles** (open fibers H3K4me3, closed fibers H3K27me3; the weakest test, since bivalency itself is
+     debated): positive in both cells.
+   DEV4NF passes the same on the sealed cells (applied without retraining), and both passed on dev (`Nov_13_extended.md`
+   §7, `Nov_20.md`, `Nov_27.md`). Simple rules pass some of these; they are correctness checks, not a contest.
+
+Limits, stated in the paper: the evidence is direction, not per-molecule level (calibration); it covers the marks tied
+to accessibility and methylation (active marks, CTCF, H3K27me3 at Polycomb tiles), while H3K36me3 and H3K9me3 have
+bulk accuracy only. Future: external single-molecule data with a measured answer (e.g. DiMeLo-seq; check what exists
+for our cells, T8).
+
+**B. Mixture supervision is enough: R1a matches the own-track models, including per molecule.**
+1. **Bulk, as a held-out test:** R1a never saw either cell's own track, only the mixture, yet averaging its
+   predictions over one cell's fibers recovers that cell's track as well as Pair-S does (R1a-S = Pair-S on own-track
+   and mixture r, P4). The partial r given the mixture track is positive (0.17 / 0.09), so the cell-specific part of
+   its per-molecule predictions sums correctly.
+2. **The same biology tests pass on R1a itself** (P6 CTCF footprints in every seed, P7 X inactivation in all 3 lines;
+   CpG flips and poised splits as secondary readouts). Mixture supervision keeps the per-molecule ability; it doesn't
+   create it.
+3. **Molecules from the two cells differ in the right direction** (fiber-origin AUC 0.60 > 0.5, random split of one
+   library at 0.50; P2). This needs two cells evaluated together, so it belongs to the mixture question. Between cell
+   types only (a model that recognised a fiber's cell and painted that cell's bulk would also pass), and a perfect AUC
+   would be wrong, since molecules within a cell differ too.
+4. **The predictions follow the fiber** (shuffle control on R1a-S: AUC, differential r and own-track r all fall to ~0
+   when a tile's fibers come from elsewhere). Shows the fiber drives the output, not that the output is right. Run on
+   R1a only.
+5. **The remaining cost** is small on the single-fiber readouts (sign accuracy −0.017 on the sealed pair, larger on
+   dev; differential r not clear).
+
+**C. The network is needed** (P5): +0.13 mixture r over an MLP on hand-crafted features, +0.29 over fixed rules; the
+MLP has no CTCF footprint effect.
+
+**Then, in the discussion:** pretrained models vs training on the sample (P3 failed on the sealed pair, dev transfer
+to unseen pairs was poor; `Nov_29_sealed.md` §2), the synthetic 0.5 mixtures as the main limitation, and a real mixed
+sample (plant data) as the next step (`TODO.md`, "Now: the paper draft").

@@ -22,6 +22,9 @@ Write the draft from the results we have. No new experiments before it (the idea
 - **Per-fiber correctness:** no per-fiber ground truth exists; bulk readouts check that fibers add up to the bulk,
   fiber-origin AUC only needs to beat chance (a perfect AUC would erase real heterogeneity), and per-molecule claims
   rest on the biology tests (user, 28 Nov; protocol P1 / P3 notes).
+- **Argument order (A: imputation possible, on own-track models; B: the mixture model matches them; C: network
+  needed) and what each step shows:**
+  `TODO_extended.md` §10.
 - Material: reports `Sep_18.md` … `Nov_29_sealed.md`, `sealed_test_protocol.md`, `plots/`, the earlier drafts in
   `reports/latex/` (`proposal.tex`, `final_paper.tex`).
 
