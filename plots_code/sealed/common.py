@@ -142,9 +142,11 @@ def clear_vs_const(a, c):
 
 # ---------------------------------------------------------------- eval outputs
 def run_dirs(run):
-    """Eval output dirs of a training run, newest first (the run name is followed by nothing or a suffix that is
-    not '_seed', so the seed-919 run never picks up a seed run)."""
-    return sorted(glob.glob(f"results/*_eval_{run}"), reverse=True)
+    """Eval output dirs of a training run, newest first. eval.py names a dir `<ts>_eval_<run>`, or `..._2`, `_3`, ...
+    when another job of the same run started in the same second (28 Nov scoring: 4 runs), so those count too. Seed
+    runs put `_seed<n>` inside the name, so the seed-919 run never picks up a seed run."""
+    dirs = glob.glob(f"results/*_eval_{run}") + glob.glob(f"results/*_eval_{run}_[0-9]")
+    return sorted(dirs, reverse=True)
 
 
 def eval_entry(run, key, need=None):

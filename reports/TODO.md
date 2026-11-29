@@ -49,7 +49,8 @@ has been finished, newest first: `TODONE_26_11.md` (one file per month).
   oracle; now secondary, protocol change log), P3 kept with a caveat. **Scoring submitted once on nibi** (`2026-11-28_24`–`97`, 74 jobs: 18 runs × pair eval, mixture eval,
   CTCF / poised molecules, XI molecules, then `_96` ceiling and `_97` analysis after all; submit log
   `logs/2026-11-28_sealed_scoring_submit.txt`). Rules-S evals `_24` / `_25` failed at start (no `EPOCH=3`, so no
-  Model_epoch_15); rerun as `2026-11-29_00` / `_01`, `_97` set to wait for them too. Next: pull and write the dated report. The dev R1a models (R1a-A / R1a-B) are scored
+  Model_epoch_15); rerun as `2026-11-29_00` / `_01`, `_97` set to wait for them too. Scored 29 Nov: P2, P4–P7 pass, P3 fails
+  (`Nov_29_sealed.md`). The dev R1a models (R1a-A / R1a-B) are scored
   too (secondary, change log 27 Nov). Nucleosome positioning at CTCF and the CTCF specificity test are out of the
   sealed test (deferred).
 

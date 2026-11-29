@@ -3,6 +3,17 @@
 What was finished, newest first: a new item goes on top. One file per month (`TODONE_YY_MM.md`). Each item says
 what was done, the result in a line, and where the details are. Open work stays in `TODO.md`.
 
+## 29 Nov
+
+- **Sealed test scored (once, nibi `2026-11-28_24`–`97`, Rules-S evals rerun as `2026-11-29_00` / `_01`):**
+  P2 PASS (AUC 0.598; random split 0.498 / 0.501), **P3 FAIL** (vs DEV4NF: AUC +0.008, differential r +0.006, not
+  clear), P4 PASS (R1a-S = Pair-S on own r and mix r), P5 PASS (mix r +0.126 vs MLP-S, +0.292 vs Rules-S), P6 PASS
+  (CTCF footprint, 3 of 3 seeds in both cells), P7 PASS (ATAC, H3K4me3, H3K27ac in 3 of 3 XI cells). The expected
+  H3K27me3-on-Xi failure did not happen for the models trained on HCT116 + MCF-7 (it did for DEV4NF, R1a-A, R1a-B).
+  Analysis bug fixed before reading: `common.run_dirs` missed eval dirs with eval.py's `_2` suffix (two jobs of one
+  run starting in the same second; 4 runs); no verdict changed. `plots/sealed/` (`log_evals.txt`, `log_molecules.txt`,
+  first pass kept as `log_evals_before_dirfix.txt`). Report: `Nov_29_sealed.md`.
+
 ## 28 Nov
 
 - **Dry-run controls on R1a-A (`2026-11-28_21`, nibi):** `sealed_evals.py --setup dryrun` (run on fir, where the dev
