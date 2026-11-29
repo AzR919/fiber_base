@@ -16,6 +16,9 @@ local repo is the hub: code goes local → cluster, results / logs / plots come 
 cluster needs from the other goes through the local buffer.
 
 ## Remote clusters (nibi is the main cluster from 28 Nov; fir is secondary)
+- **From 29 Nov nibi holds everything fir had** (results / plots / logs except eval PNG dumps; data except fir's
+  legacy dirs), so fir isn't needed. the group's `/project` on nibi is near its **file-count quota** (494 K / 500 K files on 29 Nov, shared by def-maxwl): clean
+  up before jobs that write many small files.
 - **From 28 Nov nibi is the main cluster** (its GPU queue was about a third of fir's). Submit new work on nibi. Jobs
   already queued on fir stay there (no duplicates on nibi). If nibi keeps finishing work sooner, move more over.
 - Both clusters have the same layout: code `/home/azr/projects/def-maxwl/azr/code/fiber_base`, data

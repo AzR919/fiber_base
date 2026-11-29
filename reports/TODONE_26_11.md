@@ -5,6 +5,16 @@ what was done, the result in a line, and where the details are. Open work stays 
 
 ## 29 Nov
 
+- **Plan after the sealed test (user):** next is the paper draft from the results we have (per-molecule imputation is
+  possible, shown on perfect synthetic 0.5 mixtures; limitation and a real sample, e.g. the plant data, as the next
+  step). Realistic mixtures, a pretrained-transfer sweep and an external bulk baseline are parked as ideas.
+  `TODO.md` ("Now: the paper draft", "Ideas, not now").
+- **Everything on nibi, fir no longer needed:** local `results/`, `plots/`, `logs/` first got every file fir has
+  (3,178 files, 7.2 GB; the last 8 sealed-prep logs fetched), then nibi got everything local had that it lacked:
+  code and reports, plots and logs (55 MB), result summaries (json / npz / pt / tsv, 75 MB) and the dev molecule
+  outputs (`.gz`, 5.0 GB). Checked: nothing missing or differing on nibi except 1,549 eval PNG dumps in `results/`
+  (1.3 GB, used by no report). Data: nibi lacks only fir's legacy dirs and the CRAMs kept in nibi's archive.
+  nibi project space after: 4,400 / 4,657 GiB and **494 K / 500 K files** (near the file quota).
 - **Sealed test scored (once, nibi `2026-11-28_24`–`97`, Rules-S evals rerun as `2026-11-29_00` / `_01`):**
   P2 PASS (AUC 0.598; random split 0.498 / 0.501), **P3 FAIL** (vs DEV4NF: AUC +0.008, differential r +0.006, not
   clear), P4 PASS (R1a-S = Pair-S on own r and mix r), P5 PASS (mix r +0.126 vs MLP-S, +0.292 vs Rules-S), P6 PASS

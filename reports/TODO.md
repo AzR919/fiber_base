@@ -4,7 +4,40 @@ Current plan only. Details, the test catalogue (T1–T11), the comparison ladder
 backlog, ideas and the registry of trained models are in `TODO_extended.md`. Results go in the dated reports. What
 has been finished, newest first: `TODONE_26_11.md` (one file per month).
 
-## Where we stand (27 Nov)
+## Now: the paper draft (user, 29 Nov)
+
+Write the draft from the results we have. No new experiments before it (the ideas below wait).
+- **Main claim:** per-molecule imputation of histone marks / TF binding from Fiber-seq is possible, and training on
+  a sample's own mixture bulk is one way to do it. It is shown on perfect synthetic mixtures (two cell lines, 0.5
+  share), validated on a sealed test (`Nov_29_sealed.md`) and by biology tests with a known answer (CTCF footprints,
+  X inactivation, CpG flips, poised vs Polycomb).
+- **Keep the story narrow** (user): one setting, one model (R1a), its references (Pair = ceiling, DEV4NF =
+  pretrained, the ladder), so the reader sees what the method is. Don't add the ideas below to this paper.
+- **Limitation, stated plainly:** only synthetic mixtures of two pure libraries at a 0.5 share, with two separate
+  ChIP experiments; a real sample has many cell types at unknown shares and one ChIP. Proposed next step (follow-up
+  paper or a later draft): a real mixed sample, e.g. the plant (Arabidopsis) data.
+- **C2 wording after the sealed test:** training on the sample's own mixture is at least as good as a pretrained
+  model and doesn't depend on the pretrained cells covering the sample (dev: transfer to an unseen pair drops to
+  near-chance sign accuracy; sealed: R1a-B transfers poorly, DEV4NF / R1a-A well). Not "always better".
+- **Per-fiber correctness:** no per-fiber ground truth exists; bulk readouts check that fibers add up to the bulk,
+  fiber-origin AUC only needs to beat chance (a perfect AUC would erase real heterogeneity), and per-molecule claims
+  rest on the biology tests (user, 28 Nov; protocol P1 / P3 notes).
+- Material: reports `Sep_18.md` … `Nov_29_sealed.md`, `sealed_test_protocol.md`, `plots/`, the earlier drafts in
+  `reports/latex/` (`proposal.tex`, `final_paper.tex`).
+
+## Ideas, not now (29 Nov; for after the draft or the follow-up paper)
+
+1. **Realistic mixtures:** unequal shares (e.g. 0.2 / 0.8, the `mix_range` machinery exists) and 3+ cells on the
+   dev cells; then a real mixed sample with its own ChIP (plant data). Answers "does it work beyond a perfect 0.5
+   pair?"
+2. **Pretrained-transfer sweep (C2):** leave one cell out over all lines with ENCODE tracks; per target, a model
+   pretrained on the others vs one trained on the target's own mixture. Shows how widely pretrained transfer
+   varies against how steady own-mixture training is (the sealed test has one pair; dev two).
+3. **External bulk baseline:** a sequence-to-function model (Enformer / Borzoi-style) on the same cells' bulk, to
+   know where our bulk r stands. Frame bulk as a consistency check, not the contest (the shuffle control shows our
+   model reads the fibers, not the DNA).
+
+## Where we stand (29 Nov)
 
 - **Pipeline:** ENCODE fold-change tracks, region files, cell-specific and pairwise loci, per-fiber predictions at
   target BEDs (`molecule_predict.py`, with in-silico CpG flips). Split v2: 4 dev cell types (GM12878, K562, HepG2,
@@ -20,8 +53,11 @@ has been finished, newest first: `TODONE_26_11.md` (one file per month).
   - CTCF × CpG methylation with in-silico flips (`Nov_27.md` §5);
   - the baseline ladder: rules, MLP on hand-crafted features, network, network + features (`Nov_27.md` §6);
   - poised vs Polycomb (`Dec_04.md` §1) and the bulk accuracy of every model (`Dec_04.md` §2);
-  - sealed X-inactivation cells chosen (HG008_3E4, GM25455, HEK293T; §3).
-- **What the results say so far:**
+  - sealed X-inactivation cells chosen (HG008_3E4, GM25455, HEK293T; §3);
+  - **the sealed test, scored once on 29 Nov** (`Nov_29_sealed.md`): P2, P4–P7 pass, P3 fails (R1a-S ties DEV4NF
+    on AUC / differential r, beats it on bulk); P1 dropped before scoring (protocol change log).
+- **What the dev results said** (the sealed test confirmed all of it except R1a > DEV4NF, and fixed the H3K27me3-on-Xi
+  failure for the sealed-trained models):
   - **Mixture supervision costs nothing on bulk:** R1a = Pair on own-track and mixture r, slightly above DEV4NF.
     On single-fiber differential signals (sign accuracy, differential r) Pair stays ahead; R1a is at DEV4NF's level.
   - **The network is needed:** +0.16 mixture r over an MLP on hand-crafted features, and the only model with CTCF
@@ -36,30 +72,17 @@ has been finished, newest first: `TODONE_26_11.md` (one file per month).
     claim uses 3 seeds.
   - The dev test set is not clean: the held-out cells and chr21 entered decisions. Hence the sealed test (§1,
     stage 4) on a fresh chromosome, run once.
-- **Now: the sealed test** (chr19, HCT116 + MCF-7; protocol frozen 27 Nov, `reports/sealed_test_protocol.md`).
-  Training of R1a-S, Pair-S, MLP-S (3 seeds) and Rules-S moved to nibi on 28 Nov (`2026-11-28_00`–`18`, with the
-  resumes; fir's `2026-11-27_33`–`51` cancelled before starting; sealed `regions/`, replicates, CTCF peaks and the
-  dev checkpoints copied to nibi; the XI CRAMs extracted on nibi from the original archive, `_19`); chr19 windows and
-  differential bins built; CTCF peaks downloaded; replicates (`_52`, 32 files) and chr19 targets (`_53`: 1,916 CTCF
-  sites, 1,518 poised-class tiles, 14 / 42 of them poised in HCT116 / MCF-7) done. Analysis and scoring scripts written
-  (`plots_code/sealed/`: `sealed_evals.py` P2–P5, `sealed_molecules.py` P6–P7 and the molecule readouts, `analyze.sh`,
-  `score_sealed.sh` submits every scoring job once, `molecules_sealed.sh`); the XI cells added to `metapaths.yaml`.
-  Training done on nibi (all 10 runs). Dry run done (control evals `2026-11-28_21` on nibi, analysis on fir): random
-  split, shuffle and floor read correctly; **P1 dropped on 28 Nov** (its floor is the measured mixture track, an
-  oracle; now secondary, protocol change log), P3 kept with a caveat. **Scoring submitted once on nibi** (`2026-11-28_24`–`97`, 74 jobs: 18 runs × pair eval, mixture eval,
-  CTCF / poised molecules, XI molecules, then `_96` ceiling and `_97` analysis after all; submit log
-  `logs/2026-11-28_sealed_scoring_submit.txt`). Rules-S evals `_24` / `_25` failed at start (no `EPOCH=3`, so no
-  Model_epoch_15); rerun as `2026-11-29_00` / `_01`, `_97` set to wait for them too. Scored 29 Nov: P2, P4–P7 pass, P3 fails
-  (`Nov_29_sealed.md`). The dev R1a models (R1a-A / R1a-B) are scored
-  too (secondary, change log 27 Nov). Nucleosome positioning at CTCF and the CTCF specificity test are out of the
-  sealed test (deferred).
+- **The sealed test is done** (chr19, HCT116 + MCF-7; `sealed_test_protocol.md`, report `Nov_29_sealed.md`, jobs
+  and steps in `TODONE_26_11.md` 27–29 Nov). Outputs on nibi (`results/26-11-28_*`, `26-11-29_*`, `plots/sealed/`).
+  Nucleosome positioning at CTCF and the CTCF specificity test were left out of it (deferred).
 
 ## 1. Main direction: the mixture-trained model (details: `TODO_extended.md` §2)
 
 **The claim to sell.** In practice you can run Fiber-seq and ChIP on the same mixed sample (a tissue), but you
 can't separate it into pure cell types. A model trained on that mixture's own bulk should still impute each
-molecule correctly. Our unseen-pair result predicts it beats a model pretrained on other cells (DEV4NF), because
-it has seen the sample's cell types.
+molecule correctly. Our unseen-pair result predicted it beats a model pretrained on other cells (DEV4NF), because
+it has seen the sample's cell types; on the sealed pair it ties DEV4NF on the single-fiber readouts (P3 fails) and
+beats it on bulk, so the paper says "at least as good, without depending on the pretrained cells" (29 Nov, above).
 
 **Test hygiene, from now on:**
 - Development: the 4 dev cell types; train chr20, validation chr22, development evaluation chr21 (and chrX for the
@@ -138,11 +161,10 @@ network already captures what the rules know.
 - **3 → 4:** the features add nothing; CTCF footprint effect slightly weaker with them.
 - Rules help only where the annotation is the signal (H3K36me3 / gene bodies, H3K4me3 / CGIs), still below the
   network. The MLP shows the CpG-flip effect too, so section 5's claim doesn't separate the network from simple models.
-- Open: rerun `ladder.py --step summary` and `plots_code/26_dec_04/bulk_models.py` (`Dec_04.md` §2) when the rung-4
-  seed-3 evals finish (`2026-11-25_82`, `_87`); the CTCF
-  specificity test (at footprints on other factors' motifs a motif-free rule fires, but the network's CTCF should
-  not); shuffle controls (T7: shuffled inputs across fibers or loci should break the per-fiber predictions);
-  RepeatMasker for the H3K9me3 rule (user: decide after the results).
+- Rung-4 seed-3 evals done and `ladder.py --step summary` / `bulk_models.py` rerun (28 Nov, `TODONE_26_11.md`);
+  shuffle control done in the sealed test (all three readouts fall to ~0). Open: the CTCF specificity test (at
+  footprints on other factors' motifs a motif-free rule fires, but the network's CTCF should not); RepeatMasker for
+  the H3K9me3 rule (user: decide after the results).
 - On the CTCF footprint test the rules' CTCF is the footprint, the test's own label: a ceiling there, not a competitor.
 - H3K36me3 with larger windows: not now (25 Nov); its poor pair-A result is likely a data limit, check the
   differential ceiling first.

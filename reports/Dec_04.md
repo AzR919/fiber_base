@@ -406,3 +406,10 @@ Bulk r per assay (own track), mean over seeds:
 - Poised vs Polycomb on the sealed test (HCT116 + MCF-7) with the same script.
 - Remaining biology tests on the dev models (`TODO.md` §3): nucleosome positioning at CTCF, the CTCF specificity
   test.
+
+## Note: nibi storage (29 Nov)
+
+- The group's `/project` space on nibi is nearly full: 4,401 / 4,657 GiB and 494 K / 500 K files, a quota shared by
+  all def-maxwl members (my part is ~1.4 TiB and ~55 K files). If it fills, everyone's jobs fail to write.
+- My personal `/scratch` (1 TiB, 1 M files, purged after ~60 days unused) is empty and can take temporary job
+  outputs if needed.
