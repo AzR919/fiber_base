@@ -3,6 +3,22 @@
 What was finished, newest first: a new item goes on top. One file per month (`TODONE_YY_MM.md`). Each item says
 what was done, the result in a line, and where the details are. Open work stays in `TODO.md`.
 
+## 28 Nov
+
+- **Dry-run controls on R1a-A (`2026-11-28_21`, nibi):** `sealed_evals.py --setup dryrun` (run on fir, where the dev
+  outputs are) now reads every control. Random split AUC 0.502 (within 0.5 ± 0.02); shuffle: AUC 0.653 → 0.493,
+  differential r 0.353 → −0.002, own-track r 0.48 / 0.63 → 0.04 (falls fully, not "less" as the protocol expected).
+  **P1 floor (mixture track's r with each own track) is 0.794 / 0.825 vs R1a-S own r 0.474 / 0.624: P1 fails clearly
+  on dev.** P1 as frozen would fail on the sealed test too; open for a decision before scoring.
+  `plots/sealed_dryrun/log_evals.txt` (27 Nov run kept as `log_evals_27nov.txt`).
+- **R1a+F seed-3 evals (`_22`, `_23`, nibi; moved from fir `2026-11-25_82` / `_87`, cancelled there):** ladder
+  summary and `bulk_models.py` rerun with 3 seeds for R1a+F; R1a+F vs R1a own r −0.005 (GM12878), not clear.
+  `plots/26_nov_27/ladder/log_summary.txt`, `plots/26_dec_04/bulk/log_bulk.txt`.
+- **Sealed training done on nibi:** R1a-S, Pair-S, MLP-S (3 seeds, 15 epochs) and Rules-S (`_20`, after `_09`
+  failed on missing `annotation_tracks`). Final chr22 validation r: R1a-S 0.585 / 0.551 / 0.586, Pair-S 0.486 /
+  0.492 / 0.481, MLP-S 0.422 / 0.422 / 0.424, Rules-S 0.300. Main cluster moved to nibi (data, checkpoints, XI CRAMs
+  from the archive, `_19`).
+
 ## 27 Nov
 
 - **Sealed test started:** protocol frozen (chr19, HCT116 + MCF-7; endpoints P1–P7, decisions D1–D5, Rules-S added,

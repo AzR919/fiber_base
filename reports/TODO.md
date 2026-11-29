@@ -42,10 +42,13 @@ has been finished, newest first: `TODONE_26_11.md` (one file per month).
   dev checkpoints copied to nibi; the XI CRAMs extracted on nibi from the original archive, `_19`); chr19 windows and
   differential bins built; CTCF peaks downloaded; replicates (`_52`, 32 files) and chr19 targets (`_53`: 1,916 CTCF
   sites, 1,518 poised-class tiles, 14 / 42 of them poised in HCT116 / MCF-7) done. Analysis and scoring scripts written
-  (`plots_code/sealed/`: `sealed_evals.py` P1–P5, `sealed_molecules.py` P6–P7 and the molecule readouts, `analyze.sh`,
+  (`plots_code/sealed/`: `sealed_evals.py` P2–P5, `sealed_molecules.py` P6–P7 and the molecule readouts, `analyze.sh`,
   `score_sealed.sh` submits every scoring job once, `molecules_sealed.sh`); the XI cells added to `metapaths.yaml`.
-  Dry run on dev pair A: control evals on R1a-A (`_54`) and the analysis (`_55`) submitted. Then, after training:
-  `START=<NN> bash plots_code/sealed/score_sealed.sh` on nibi (56 jobs; it checks the XI CRAMs are there). The dev R1a models (R1a-A / R1a-B) are scored
+  Training done on nibi (all 10 runs). Dry run done (control evals `2026-11-28_21` on nibi, analysis on fir): random
+  split, shuffle and floor read correctly; **P1 dropped on 28 Nov** (its floor is the measured mixture track, an
+  oracle; now secondary, protocol change log), P3 kept with a caveat. **Scoring submitted once on nibi** (`2026-11-28_24`–`97`, 74 jobs: 18 runs × pair eval, mixture eval,
+  CTCF / poised molecules, XI molecules, then `_96` ceiling and `_97` analysis after all; submit log
+  `logs/2026-11-28_sealed_scoring_submit.txt`). Next: pull and write the dated report. The dev R1a models (R1a-A / R1a-B) are scored
   too (secondary, change log 27 Nov). Nucleosome positioning at CTCF and the CTCF specificity test are out of the
   sealed test (deferred).
 

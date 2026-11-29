@@ -81,7 +81,7 @@ Definitions are as on dev unless stated.
 
 | # | Claim | Endpoint | Pass |
 |---|---|---|---|
-| P1 | C1 | Own-track r of R1a-S, per cell (HCT116, MCF-7), against the floor "bulk on every molecule" (the mixture track's r with the cell's own track) | R1a-S clearly above the floor in both cells |
+| ~~P1~~ | C1 | *Dropped on 28 Nov, before any chr19 output (section 9).* Was: own-track r of R1a-S, per cell, against the floor "bulk on every molecule" (the mixture track's r with the cell's own track). Now a secondary readout (section 5) | – |
 | P2 | C1 | Fiber-origin AUC of R1a-S at the pair's differential bins; random-split control (each cell's library split in two halves at random by read name, AUC at the same bins; the sealed cells have no second digestion level, so this replaces the library control) | AUC clearly > 0.5; random split within 0.5 ± 0.02 for both cells |
 | P3 | C2 | R1a-S vs DEV4NF on fiber-origin AUC and on differential r | R1a-S clearly higher on both |
 | P4 | C3 | R1a-S vs Pair-S on own-track r (both cells) and on mixture r | R1a-S not clearly below Pair-S on any of the three |
@@ -89,7 +89,15 @@ Definitions are as on dev unless stated.
 | P6 | C5 | CTCF footprint effect (H1, footprint − open pred CTCF, bound sites) on HCT116 and MCF-7 fibers, R1a-S | passes on the seed mean, and in at least 2 of 3 seeds, in both cells |
 | P7 | C5 | X inactivation of the active marks (ATAC, H3K4me3, H3K27ac) at silenced CGI promoters, block-phased, on HG008_3E4, GM25455, HEK293T, model R1a-S (seed mean) | each mark passes in at least 2 of the 3 cells |
 
-**Expected** (from dev): P1–P5 and P7 pass. P6 passes on the seed mean but may fail in single seeds (2 of 24 dev runs
+**Caveat on P3 (and on fiber-origin AUC in general), added 28 Nov:** there is no per-fiber ground truth, and fibers
+within one cell differ, so the true AUC is unknown and below 1. AUC above 0.5 means the model separates the two
+cells' molecules (P2); a higher AUC than another model is not by itself a better model, since pushing every fiber of a
+cell toward that cell's mean would raise the AUC while erasing the within-cell heterogeneity the per-fiber imputation
+is for. R1a-S never sees cell labels, so any separation comes from reading the fiber. P3 stays as frozen and is read
+with this caveat; its differential-r half is an aggregate readout (like own-track r) and does not carry it. The
+per-molecule claims rest on the biology tests (P6, P7) together with the simpler models (P5).
+
+**Expected** (from dev): P2–P5 and P7 pass. P6 passes on the seed mean but may fail in single seeds (2 of 24 dev runs
 lost the footprint effect). If P3 fails, the "train on your own sample" claim falls back to "as good as a pretrained
 model".
 
@@ -129,6 +137,9 @@ molecule readouts below too):
 - **R1a-S vs R1a-A / R1a-B:** the same comparisons as P3 (fiber-origin AUC, differential r), plus own-track and
   mixture r; reported, no pass / fail.
 - **Bulk:** own-track r and fraction of the replicate ceiling per cell and assay; MSE; mixture r per assay.
+- **Mixture floor (former P1, R1a-S):** from R1a-S's pair eval with the mixture reference, per cell: the mixture
+  track's r with the cell's own track ("bulk on every molecule"), next to R1a-S's own-track r; and the partial r of
+  R1a-S's prediction with the own track given the mixture track (0 for bulk on every molecule).
 - **T3:**
   - sign accuracy and differential r per assay;
   - the gap to Pair-S, reported as the cost of mixture supervision, not as a criterion (D1).
@@ -196,7 +207,7 @@ These follow from the dev results. They are not a reason to change anything:
    (`eval40`, `eval41`), and the analysis scripts with the sealed paths swapped for dev ones, so that the sealed run
    needs no code changes.
 5. **Score once:**
-   - evals on chr19 (every model; R1a-S's pair eval with the mixture reference for P1);
+   - evals on chr19 (every model; R1a-S's pair eval with the mixture reference for the mixture floor);
    - molecule runs on HCT116 / MCF-7 fibers on chr19 (CTCF sites with flips, poised tiles), every model;
    - molecule runs on the XI cells (chrX + chr21), every model.
 6. **Analyze with the scripts as frozen;** report every endpoint in a dated report. Bugs found afterwards are fixed
@@ -232,3 +243,13 @@ These follow from the dev results. They are not a reason to change anything:
     out first, as on dev;
   - P7 seed mean: per gene the mean of Xa − Xi over the 3 seeds; per target the majority HiPhase block among the
     HP-tagged fibers, and only that block's fibers.
+- 28 Nov (user, before any chr19 output; on dev evidence only): **P1 dropped** as a primary endpoint. The dry run
+  (`2026-11-28_21`, dev pair A, chr21 mini tiles) measured the floor for the first time: the mixture track's r with
+  each own track is 0.794 (GM12878) / 0.825 (HepG2), against R1a-A's own-track r of 0.474 / 0.624. Most bulk
+  signal is shared between cell types, so the measured mixture track is an oracle rather than a trivial strategy,
+  and P1 would have tested how similar the two cells are, not whether the model reads each cell's fibers. Own-track
+  r averages the per-fiber predictions, so it checks that the fibers add back up to the bulk, and says nothing about
+  any one fiber. The floor and the partial r given the mixture (0.064 / 0.320 on the dry run) stay as secondary
+  readouts (section 5). Nothing else changed: no new region strata or metrics were added (more of them would invite
+  choosing metrics that flatter the model). P3 kept as frozen, with a caveat on fiber-origin AUC added under the
+  endpoint table. Expected passes updated to P2–P5 and P7.

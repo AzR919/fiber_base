@@ -1,12 +1,14 @@
-"""Sealed test, eval readouts (reports/sealed_test_protocol.md): primary endpoints P1-P5 and the secondary bulk / T3
-readouts, the random-split control and the shuffle control. Reads eval.py outputs only; nothing is recomputed.
+"""Sealed test, eval readouts (reports/sealed_test_protocol.md): primary endpoints P2-P5 (P1 dropped on 28 Nov,
+protocol section 9) and the secondary bulk / T3 readouts, the random-split control and the shuffle control. Reads
+eval.py outputs only; nothing is recomputed.
 
 Per model and seed (protocol section 3; setups in common.py):
   own r     Pearson r of the prediction against each cell's own ENCODE track (asinh FC), pair eval (sealed:
             eval33, all chr19 tiles), per assay and the mean over assays; fraction of the replicate ceiling
             (replicate_ceiling.py on the same eval config); MSE
-  floor     R1a-S only: the baseline of its pair eval run with --mixture_reference, i.e. the mixture track's r
-            with each cell's own track ("bulk on every molecule")
+  floor     R1a-S only, secondary: the baseline of its pair eval run with --mixture_reference, i.e. the mixture
+            track's r with each cell's own track ("bulk on every molecule"), and the partial r of the prediction
+            with the own track given the mixture track (readout partial_r; 0 for bulk on every molecule)
   mix r     r against the balanced 0.5 mixture track (sealed: eval34, all chr19 tiles; key '<cfg>/mixed')
   T3        at the pair's differential bins (loci pairs/<A>__<B>, bulk only): fiber-origin AUC (oriented, mean over
             bins), sign accuracy, differential r
@@ -18,7 +20,8 @@ All model-level numbers are means over assays (assays a cell lacks are left out)
 
 Primary endpoints ("clear" = |delta| > 2 SE over seeds and every seed pairing with the same sign; against a fixed
 value or the one-seed Rules-S: seed mean - value > 2 SE of R1a-S's seeds and every seed on the same side):
-  P1  R1a-S own r clearly above the floor, in both cells
+  (P1, own r against the floor, dropped on 28 Nov: the floor is the measured mixture track, an oracle; reported
+  as a secondary readout)
   P2  R1a-S AUC clearly above 0.5; random split: seed-mean AUC within 0.5 +- 0.02 for both cells
   P3  R1a-S clearly above DEV4NF on AUC and on differential r
   P4  R1a-S not clearly below Pair-S on own r (each cell) and on mix r
@@ -93,7 +96,8 @@ def collect(S):
             add(label, seed, f"own_{c}", "frac_ceiling",
                 {a: pa[a] / ceil[(c, a)] for a in pa if pa[a] is not None and (c, a) in ceil})
             add(label, seed, f"own_{c}", "mse", pl)
-        # floor: R1a-S's own run with the mixture reference
+        # floor (secondary): R1a-S's own run with the mixture reference; the mixture track's r with the own track,
+        # and the partial r of the prediction with the own track given the mixture track
         if label == MUT:
             for c in cells:
                 e, js = eval_entry(run, f"{S['floor_eval']}/{c}", need=lambda j: j.get("baseline_include_own"))
@@ -101,6 +105,8 @@ def collect(S):
                     print(f"!! {label} seed {seed}: no mixture-reference run of {S['floor_eval']}/{c}", flush=True)
                     continue
                 add(label, seed, f"floor_{c}", "r", {a: v["pearson"] for a, v in e["baseline"]["per_assay"].items()})
+                part = e.get("partial", {}).get("strata", {}).get("all", {}).get("per_assay", {})
+                add(label, seed, f"floor_{c}", "partial_r", {a: v["pearson"] for a, v in part.items()})
         # mixture
         e, _ = eval_entry(run, f"{S['mix_eval']}/mixed")
         if e is None:
@@ -148,16 +154,7 @@ def vals(df, model, test, readout, assay="mean"):
 def endpoints(S, df):
     cells = list(S["cells"])
     rows = []
-    # P1
-    ok, det = True, []
-    for c in cells:
-        v, fl = vals(df, MUT, f"own_{c}", "r"), vals(df, MUT, f"floor_{c}", "r")
-        floor = float(np.mean(fl)) if len(fl) else np.nan
-        r = clear_vs_const(v, floor)
-        ok &= r["clear"] and r["delta"] > 0
-        det.append(f"{c}: own r {np.mean(v) if len(v) else np.nan:.3f} vs floor {floor:.3f}, {fmt_cmp(r)}")
-    rows.append(endpoint_row("P1", "C1", "R1a-S own-track r clearly above the floor (bulk on every molecule), both "
-                             "cells", ok, "; ".join(det)))
+    # (P1 dropped on 28 Nov; the floor and the partial r given the mixture are in the controls table)
     # P2
     v = vals(df, MUT, "t3", "auc")
     r = clear_vs_const(v, 0.5)

@@ -6,7 +6,8 @@
 # START = the first free job index of the day (count across both clusters). DRY=1 prints the jobs without submitting.
 #
 # Per model run (common.py SETUPS['sealed']: R1a-S, Pair-S, MLP-S x 3 seeds, Rules-S, DEV4NF x 2, R1a-A, R1a-B x 3):
-#   eval_sealed_pair_<run>   eval33 (pair, all chr19 tiles); R1a-S with --mixture_reference (the P1 floor)
+#   eval_sealed_pair_<run>   eval33 (pair, all chr19 tiles); R1a-S with --mixture_reference (the secondary
+#                            floor and partial r given the mixture; P1 dropped on 28 Nov)
 #   eval_sealed_mix_<run>    eval34 (mixture, all chr19 tiles); R1a-S also eval35 / eval36 (random split), eval37 /
 #                            eval38 (unshuffled / shuffled, mini tiles). No baseline (no readout needs it).
 #   molecules_sealed_ctcf_poised_<run>, molecules_sealed_xi_<run>   molecules_sealed.sh: molecule_predict.py on

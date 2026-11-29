@@ -54,8 +54,8 @@ case "$cmd" in
     done ;;
   ls-data)
     c=$1; need $c; mkdir -p $MAN
-    $SSH $c "cd $R/data && find DATA_FIBER misc/annotations misc/grch38_ccres.bed misc/hg38.fa misc/hg38.fa.fai \
-      -type f -printf '%P\t%s\t%TY-%Tm-%Td\n' 2>/dev/null | sort" > $MAN/${c}_data.tsv
+    $SSH $c "cd $R/data && find DATA_FIBER misc/annotations misc/annotation_tracks misc/grch38_ccres.bed misc/hg38.fa misc/hg38.fa.fai \
+      -type f -printf '%p\t%s\t%TY-%Tm-%Td\n' 2>/dev/null | sort" > $MAN/${c}_data.tsv   # path under data/, as copy-data takes it
     echo "$(wc -l < $MAN/${c}_data.tsv) files -> $MAN/${c}_data.tsv" ;;
   diff-data)
     a=$1; b=$2
