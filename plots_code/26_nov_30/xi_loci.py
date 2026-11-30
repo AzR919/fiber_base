@@ -64,11 +64,12 @@ def gene_figure(arrays, assays, fib, s, tss_bed):
     tss = (int(b.start) + int(b.end)) // 2
     lo, hi = tss - XI_HALF - ws, tss + XI_HALF - ws
     f = fib[fib.target == name].drop_duplicates("read").copy()
-    f["block"] = f.chrom.astype(str) + ":" + f.ps.astype(str)
+    f["block"] = pd.to_numeric(f.ps, errors="coerce")          # numeric: the id is int or float depending on NaNs
     blk = f.set_index("read").block
     hp = f.set_index("read").hp
     reads = list(a["reads"])
-    keep = [i for i, r in enumerate(reads) if blk.get(r) == s["block"] and hp.get(r) in (1, 2, 1.0, 2.0)]
+    want = float(str(s["block"]).split(":")[1])
+    keep = [i for i, r in enumerate(reads) if blk.get(r) == want and hp.get(r) in (1, 2, 1.0, 2.0)]
     copy = np.array(["Xi" if int(hp[reads[i]]) == int(s["xi_hp"]) else "Xa" for i in keep])
     start = np.array([np.flatnonzero(a["mask"][i])[0] for i in keep])
     order = np.lexsort((start, (copy == "Xi").astype(int)))            # Xa block, then Xi
