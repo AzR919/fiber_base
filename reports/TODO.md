@@ -27,6 +27,28 @@ Write the draft from the results we have. No new experiments before it (the idea
   `TODO_extended.md` §10.
 - Material: reports `Sep_18.md` … `Nov_29_sealed.md`, `sealed_test_protocol.md`, `plots/`, the earlier drafts in
   `reports/latex/` (`proposal.tex`, `final_paper.tex`).
+- **Before the results section: mark specificity per molecule (user, 30 Nov).** The strongest reviewer critique is
+  "the model just relabels its inputs": open / unmethylated fibers get every active mark, closed / methylated ones
+  every repressive mark (MLP and Rules pass most biology tests, and those tests' answers are tied to accessibility
+  and methylation). Known biology says the marks should separate per molecule: on an open fiber at an enhancer,
+  H3K4me1 / H3K27ac high but H3K4me3 low; at a promoter, H3K4me3 high.
+  - **Design:** develop on dev (chr21, dev models), then apply once to the sealed cells (chr19, exploratory: the
+    sealed test is already scored). Models: Pair, R1a, MLP, Rules, DEV4NF, R1a+F.
+  - **Tiles:** active promoters (TSS ± 1 kb, H3K4me3 high in that cell) and distal enhancers (H3K27ac / H3K4me1 high,
+    H3K4me3 low), per cell; per-fiber predictions of all 8 marks (`molecule_predict.py`).
+  - **Readouts:** (1) within tiles, how many independent directions each fiber's 8-mark vector spans (principal
+    components; one direction = a single "activity" axis scaled per mark); (2) on open fibers, the contrast
+    H3K4me3 − H3K4me1, promoter vs enhancer, as an AUC per model and cell.
+  - **Expected:** the networks separate the marks; Rules and MLP collapse to one axis. If the networks also collapse,
+    the per-molecule claims in the paper narrow to "activity", and we need to know that before writing.
+  - Second priority after it: the CTCF specificity test (footprints on other factors' motifs; separates the network
+    from the Rules model).
+- **Paper structure (30 Nov):** 1 problem and method (only mixture bulk exists in real samples; per-molecule
+  predictions supervised through their average) → 2 bulk, all models (the molecules add up) → 3 per molecule, all
+  models side by side (what "correct" can mean without ground truth; controls; biology tests; mark specificity) →
+  4 the sealed test (protocol, endpoint table) → 5 discussion (pretrained vs own sample, limitations, plant data).
+  Sections 2 and 3 each have the three beats: Pair works (feasible), R1a matches it (mixture enough), MLP / Rules
+  fall short (network needed).
 
 ## Ideas, not now (29 Nov; for after the draft or the follow-up paper)
 
@@ -78,7 +100,8 @@ Write the draft from the results we have. No new experiments before it (the idea
 - **The sealed test is done** (chr19, HCT116 + MCF-7; `sealed_test_protocol.md`, report `Nov_29_sealed.md`, jobs
   and steps in `TODONE_26_11.md` 27–29 Nov). Outputs on nibi (`results/26-11-28_*`, `26-11-29_*`, `plots/sealed/`).
   Nucleosome positioning at CTCF and the CTCF specificity test were left out of it (deferred).
-  - **Added after scoring (29 Nov, user): R1a+F-S**, the ladder's top rung on the sealed pair (secondary, protocol
+  - **Added after scoring (29 Nov, user): R1a+F-S, done 1 Dec** (`Nov_29_sealed.md` §10: = R1a-S on bulk, passes
+    every biology test). The ladder's top rung on the sealed pair (secondary, protocol
     change log with the dev prediction). Training on nibi `2026-11-29_04`–`06` (`CELL=s_hc`, 3 seeds), safety
     resumes `_07`–`_09`. Then: `ONLY=R1a+F-S START=<NN> bash plots_code/sealed/score_sealed.sh` (12 scoring jobs +
     the analysis), a marked section in `Nov_29_sealed.md`, and the model in `Nov_30.md`'s bulk table.

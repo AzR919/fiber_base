@@ -216,3 +216,35 @@ higher on the inactive X).
   doesn't depend on the pretrained cells covering the sample", not "always better".
 - **Mixture supervision cost less on the single-fiber readouts than on dev** (sign accuracy −0.017, differential r
   not clear).
+
+## 10. Added after scoring: R1a+F-S, the ladder's top rung (30 Nov)
+
+**Not part of the frozen test.** R1a+F-S (the R1a network with the 31 hand-crafted features as extra input channels,
+`model23`, 3 seeds, HCT116 + MCF-7 mixtures) was added on 29 Nov, after the chr19 scoring, to complete the ladder
+on the sealed pair. The protocol change log records it, with the prediction from dev written before training:
+equal to R1a-S within noise on bulk, CTCF footprint effect the same or slightly weaker. Training `2026-11-29_04`–`06`
+(15 epochs, 2:22 each), scoring `2026-11-30_00`–`11`, analysis rerun over every model (`_12`); the primary endpoints
+are unchanged (the previous logs are kept as `plots/sealed/log_*_before_r1af.txt`).
+
+**Both predictions held.**
+
+| Readout | R1a+F-S | R1a-S | Δ (SE), clear? |
+|---|---|---|---|
+| Own-track r, HCT116 / MCF-7 | 0.622 / 0.558 | 0.611 / 0.551 | +0.010 (0.012) / +0.007 (0.010), no |
+| Mixture r | 0.659 | 0.647 | +0.012 (0.013), no |
+| MSE, HCT116 / MCF-7 | 0.203 / 0.225 | 0.203 / 0.234 | +0.000 / −0.009 (0.004), no |
+| Fiber-origin AUC | 0.596 | 0.598 | −0.003 (0.003), no |
+| Sign accuracy / differential r | 0.707 / 0.258 | 0.701 / 0.263 | +0.006 / −0.004, no |
+| CTCF footprint H1, seed mean (HCT116 / MCF-7) | +0.90 / +0.94 | +1.05 / +1.08 | slightly weaker; every seed passes (0.81–0.93 / 0.88–1.00) |
+
+- **Bulk:** no difference is clear on any readout (|Δ| ≤ 0.012), as on dev (|Δ| ≤ 0.011).
+- **CTCF footprints:** slightly weaker than R1a-S, as on dev, and steadier across seeds (R1a-S 0.62–1.47).
+- **X inactivation:** all 15 expected directions pass (5 marks × 3 cells, seed mean), H3K27me3 on the inactive X
+  included (−0.13 / −0.45 / −0.20), like R1a-S.
+- **CpG flips:** the same directions, somewhat smaller for ATAC and CTCF (methylating the motif: ATAC −0.29 vs −0.40,
+  CTCF −0.12 vs −0.14, HCT116); flips 1 kb away stay small (≤ 0.020).
+- **Poised / Polycomb:** open − closed H3K4me3 +0.55 / +0.60 (R1a-S +0.29 / +0.37, MLP-S +1.42 / +1.54);
+  methylated − unmethylated H3K27me3 −0.27 / −0.23.
+
+**Reading:** the features add nothing the network doesn't already get from the fibers and the DNA, on the sealed
+pair as on dev. The ladder now holds on the sealed pair end to end: Rules < MLP < network = network + features.

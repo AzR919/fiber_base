@@ -155,13 +155,15 @@ is in `xi_tests.tsv`). R1a-B's ATAC is meaningless: it was trained without an AT
 | R1a-B | 0.419 / 0.370 | 0.441 | 0.559 |
 | MLP-S | 0.500 / 0.429 | 0.521 | 0.582 |
 | Rules-S | 0.342 / 0.300 | 0.355 | 0.543 |
+| R1a+F-S (added after scoring, 30 Nov) | 0.622 / 0.558 | 0.659 | 0.596 |
 
 **The same, with the paper's names** (Rules = Rules-S, Features+MLP = MLP-S, SMIF = R1a, Pair = Pair-S, SMIF+features
-= R1a+F, the R1a network with the 31 hand-crafted features as extra input channels, `model23`). SMIF+features was
-run on the dev pairs only (the ladder's rung 4, `Nov_27.md` §6); it is not one of the sealed-test models.
+= R1a+F, the R1a network with the 31 hand-crafted features as extra input channels, `model23`). SMIF+features is the
+ladder's rung 4 (`Nov_27.md` §6); on the sealed pair it was added after the scoring (30 Nov, 3 seeds; protocol change
+log, `Nov_29_sealed.md` §10).
 Pearson r and MSE are against each cell's own ENCODE track (asinh fold change, the training target's units; MSE lower
 is better); means over assays, then seeds. Per column, the best value is in bold and the second best underlined; a
-tie for best (HCT116 Pearson r) takes both places. Pair, the model trained on each cell's own track, is the ceiling.
+tie at three decimals takes both places. Pair, the model trained on each cell's own track, is the ceiling.
 
 *Sealed pair (HCT116 + MCF-7, chr19):*
 
@@ -169,9 +171,12 @@ tie for best (HCT116 Pearson r) takes both places. Pair, the model trained on ea
 |---|---|---|---|
 | Rules | 0.342 / 0.300 | 0.299 / 0.275 | 0.543 |
 | Features+MLP | 0.500 / 0.429 | 0.251 / 0.258 | 0.582 |
-| SMIF | **0.611** / <u>0.551</u> | **0.203** / <u>0.234</u> | <u>0.598</u> |
-| Pair | **0.611** / **0.553** | <u>0.206</u> / **0.219** | **0.602** |
-| SMIF+features | – (not run) | – | – |
+| SMIF | <u>0.611</u> / 0.551 | **0.203** / 0.234 | <u>0.598</u> |
+| Pair | <u>0.611</u> / <u>0.553</u> | 0.206 / **0.219** | **0.602** |
+| SMIF+features | **0.622** / **0.558** | **0.203** / <u>0.225</u> | 0.596 |
+
+On the sealed pair SMIF+features is level with SMIF within noise on every readout (no difference clear; own-track r
++0.010 / +0.007, AUC −0.003), so its first place on Pearson r is not a real difference.
 
 *Dev pairs, averaged (chr21; `plots/26_nov_27/ladder/ladder_long.tsv`, seed means; Pearson r and MSE over the 4 dev
 cells GM12878, HepG2, K562, H1; AUC over the 2 pairs; SMIF+features at 3 seeds since 28 Nov):*
