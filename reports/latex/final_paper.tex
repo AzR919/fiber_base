@@ -172,13 +172,44 @@ known. Real mixtures, with many cell types in unknown proportions, are left for 
 %% ================================================================================================================
 \section{Related work}
 \label{sec:related}
-%% Reuse old/final_paper_18nov.tex Section 2 (single-molecule profiling, epigenome imputation, learning from
-%% aggregate labels); bib keys already in proposal.bib. Add:
-%% - sequence-to-function models (Enformer, Avsec21; Borzoi): bulk from DNA, no molecule-level output;
-%% - FIRE (per-molecule regulatory elements from Fiber-seq), single-molecule footprinting (SMF);
-%% - deconvolution of mixtures.
-%% Literature check still open: is there a published per-molecule histone-mark imputation from Fiber-seq?
-\todo{Related work.}
+\textbf{Single-molecule chromatin profiling.} Fiber-seq \citep{Stergachis20} marks accessible DNA with a
+non-specific adenine methyltransferase and reads each chromatin fiber end to end with long reads. Toolkits such as
+fibertools \citep{Jha24} turn the raw adenine methylation calls of each read into per-molecule features, accessible
+patches and nucleosomes, and the same read also carries its CpG methylation. FIRE \citep{Vollger24} classifies the
+accessible patches of each read to call regulatory elements on single molecules. All of these report what the
+methylation marks measure directly: accessibility, nucleosome occupancy and CpG methylation. Measuring a chosen
+protein or histone mark on single molecules takes a dedicated, antibody-directed experiment for each target, as in
+DiMeLo-seq \citep{Altemose22}, and single-cell methods give sparse data, with one or a few marks per cell
+\citep{Bartosovic21}.
+
+\textbf{Epigenome imputation.} ChromImpute \citep{Ernst15}, PREDICTD \citep{Durham18} and Avocado
+\citep{Schreiber20Avocado} predict missing bulk tracks from the other tracks measured in the same cell type, by
+regression or by factorizing a tensor of cell types, assays and positions. CANDI \citep{Foroozandeh25} imputes and
+denoises bulk assays with self-supervision and calibrated uncertainty. dHICA \citep{Wen24} predicts several
+histone-mark tracks from bulk accessibility and the DNA sequence, the bulk counterpart of our input. These methods
+output population averages, and they need bulk data from the cell type they predict for. SMIF keeps the targets,
+bulk assays from ENCODE, but changes the unit of prediction from a track to a molecule, and SMIF-mix needs only a
+sample's fibers and the bulk tracks of the sample itself. Models that predict across cell types often fail to beat
+the average of their training cell types \citep{Schreiber20Pitfall}; we return to this when we compare SMIF-mix
+with a model pretrained on other cell lines (Section~\ref{sec:discussion}).
+
+\textbf{Sequence-to-function models.} Enformer \citep{Avsec21} and Borzoi \citep{Linder25} predict bulk tracks
+of many assays and cell types from the DNA sequence alone. The sequence is the same in every molecule and
+every cell type, so such models describe a cell type's average and cannot, by construction, tell two molecules at
+the same locus apart. SMIF uses the reference sequence only as context for each read; the information that
+distinguishes molecules comes from the read.
+
+\textbf{Learning from aggregate labels.} In multiple-instance learning \citep{Dietterich97, Ilse18}, a label belongs
+to a bag of instances; in its standard form it says whether at least one instance is positive. Learning from label
+proportions \citep{Quadrianto09} uses the fraction of positive instances in each bag. Our problem is a regression
+analogue of the second setting: a bag is the set of reads that cover a window, its label is the bulk track, and the
+model predicts on each read while only the average of its predictions meets the label. Unlike in the standard
+setting, the label is a mean over a population far larger than the bag, so it is not an exact function of the
+instances the model sees. Bulk deconvolution methods such as CIBERSORT \citep{Newman15} also split a bulk signal into
+parts, but into cell-type proportions and profiles, not into molecules.
+
+Compared with these works, SMIF connects bulk-assay imputation to single-molecule inputs, learns it from the bulk
+of a mixed sample, and comes with an evaluation design for a setting in which no molecule-level labels exist.
 
 %% ================================================================================================================
 \section{Problem setup}
