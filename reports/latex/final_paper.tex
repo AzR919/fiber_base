@@ -92,13 +92,21 @@
 %% \todo: settle these names before writing (open decision).
 
 \begin{abstract}
-\todo{Write last. Points, in order: (1) real samples are mixtures and only mixture bulk ChIP exists; Fiber-seq
-reads accessibility, nucleosomes and CpG methylation per molecule, not histone marks or binding; (2) SMIF imputes
-8 bulk assays onto each molecule, supervised only through the molecules' average; (3) evaluation without
-per-molecule labels: every per-molecule readout has a known value if the model only paints the bulk on every
-molecule, plus a sealed test scored once; (4) results: trained on two-cell mixtures alone it matches own-track
-training on bulk and separates the cells' molecules; per molecule it passes CTCF footprints, X inactivation,
-CpG flips; simpler models fall short; (5) limitation: synthetic 50/50 mixtures of two cell lines.}
+Fiber-seq reads the accessibility, nucleosome positions and CpG methylation of single chromatin molecules, but not
+their histone marks or bound proteins, which are measured by bulk assays that average over many cells. We present
+SMIF, which imputes eight bulk assays (ATAC, CTCF and six histone marks) onto each Fiber-seq read. No molecule-level
+labels exist, so SMIF is weakly supervised: a per-read network is trained so that the average of its predictions over
+a window's reads matches the bulk track. Because real samples mix cell types, we train it on the bulk of a mixture
+alone, without telling it which cell type a read comes from. Evaluation is itself a problem: a model that predicts
+the bulk on every read fits every label exactly. We therefore use readouts on which this trivial solution has a known
+value, in a sealed test whose protocol was fixed before scoring. On two held-out cell lines and an unseen chromosome,
+SMIF trained on their equal mixture recovers each cell type's track as well as a model trained on that track, at
+about 0.7 of the replicate ceiling, and separates the two cell types' molecules. Its predictions for single molecules
+follow known biology: more CTCF on reads with a footprint at a bound site, active marks on the active X copy in three
+unseen cell lines, and the expected response when a read's CpG methylation is edited. Rules and a multilayer
+perceptron on hand-crafted features, trained with the same supervision, fall short. Five of six pre-specified
+endpoints pass; SMIF was not better than a model pretrained on other cell lines at separating the cell types. Our
+mixtures are synthetic, two cell lines at equal shares, and a real mixed sample is the next test.
 \end{abstract}
 
 \maketitle
@@ -797,6 +805,31 @@ checked the code, results and text, and take full responsibility for the content
 This research received no specific funding. Models were trained and evaluated on the Nibi and Fir clusters of the
 Digital Research Alliance of Canada.
 \end{acks}
+
+\section*{For CMPT 700}
+Two published lines of work set what a reader can expect from a paper like ours: single-molecule methods, which are
+judged by their biology, and imputation methods, which are judged by their scores.
+
+\textbf{Fiber-seq} \citep{Stergachis20} is the closest single-molecule paper. It introduced a new kind of
+measurement, so it had to show that the readings of single molecules are real. It did so in two ways: the readings
+of many molecules, averaged, agreed with established bulk maps of accessibility, and individual molecules showed the
+patterns known biology predicts, such as nucleosome arrays and footprints of bound proteins. A single-molecule paper
+is expected to give both.
+
+\textbf{CANDI} \citep{Foroozandeh25} is the closest imputation paper. Imputation methods are judged by how well their
+predicted tracks agree with measured tracks held out from training, usually by correlation per assay, against other
+methods and simple baselines; CANDI also checks whether its uncertainty estimates are calibrated. An imputation paper
+is expected to report such scores on data the model has not seen.
+
+\textbf{What our paper offers against these.} Our imputation scores (Section~\ref{sec:res-bulk}) are of the second
+kind, on held-out cell lines and an unseen chromosome: own-track correlations of 0.61 and 0.55, about 0.7 of what the
+noise in the ENCODE replicates allows, compared with a model trained on each cell type's own track and with simpler
+models. They are computed per base and per read window, so they are not directly comparable with the genome-wide
+scores of bulk imputation methods. Our biology tests (Section~\ref{sec:res-molecule}) are of the first kind, applied
+to imputed marks instead of measured ones: CTCF on footprinted reads, active marks on the active X copy, and the
+expected response to edits of a read's methylation. Three things a reader of these papers might expect are missing:
+a direct measurement of the imputed marks on single molecules, which we do not have for these cells; a head-to-head
+comparison with bulk imputation methods, which do not predict per molecule; and uncertainty estimates.
 
 \nocite{*}   % lists every entry of proposal.bib while the text has no citations yet; remove once it does
 \bibliographystyle{ACM-Reference-Format}
