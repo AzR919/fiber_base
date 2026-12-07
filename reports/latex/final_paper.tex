@@ -376,37 +376,119 @@ mixture track; it is never told which read comes from which cell type. Training 
 %% ================================================================================================================
 \section{Experimental design}
 \label{sec:design}
+%% Sources: sealed_test_protocol.md (endpoints, statistics, change log), Nov_27.md §6 (ladder), Nov_13_extended.md §9
+%% (replicate ceiling), Dec_04.md §3 (block phasing). Mark specificity will join Table 3 once run (TODO.md).
 
 \subsection{Data and splits}
-%% Dev cells GM12878, HepG2, K562, H1 (pairs A = GM12878 + HepG2, B = K562 + H1); sealed pair HCT116 + MCF-7;
-%% XI cells HG008_3E4, GM25455, HEK293T (Fiber-seq only, unseen). Chromosomes: train chr20, val chr22, dev test chr21
-%% (+ chrX for XI), sealed test chr19. 8 ENCODE assays, asinh FC; H1 has no ATAC. Replicate ceiling
-%% (Nov_13_extended.md §9). Data availability: confirm the Fiber-seq sources with the co-authors.
-\todo{Data and splits.}
+\label{sec:data}
+We use Fiber-seq data and ENCODE tracks of six cell lines (Appendix~\ref{app:data}). Four are \emph{development}
+cell lines, used to design and tune everything in this paper, in two pairs: GM12878 + HepG2 and K562 + H1. Two are
+held out for the final evaluation: HCT116 + MCF-7. Three further female cell lines with a clear inactive X
+(HG008, GM25455 and HEK293T) have Fiber-seq data but no ENCODE tracks, and serve only the X-inactivation test. The
+genome is split by chromosome: training on chr20, validation on chr22, development tests on chr21 (and chrX for X
+inactivation), and the final evaluation on chr19. H1 has no ATAC track in ENCODE. To put bulk accuracy on a scale, we
+use a replicate ceiling: from the agreement between two independent ENCODE replicates of the same cell type and assay,
+we estimate the highest correlation any prediction could reach with the track given its noise, and we report a
+model's correlation as a fraction of this ceiling (Appendix~\ref{app:data}).
+
+The final evaluation was run as a \emph{sealed test}: its protocol, with the models, the readouts, pass/fail criteria
+and the expected results, was written down before any prediction on chr19 was made, and it was scored once. The
+held-out cell lines had been used on chr21 during development, but chr19 had not been used at all, and no model had
+seen the three X-inactivation cell lines. Appendix~\ref{app:protocol} gives the protocol and the two changes made to
+it, both logged.
 
 \subsection{Models compared}
-%% One table: model, inputs, supervision, trained on, seeds (header block above for names). SMIF-own is the ceiling
-%% for this supervision; Pretrained is "use a model from other cells"; the ladder: Rules < Features+MLP < SMIF <
-%% SMIF+features (Nov_27.md §6, TODO_extended T11).
-\todo{Models table.}
+\label{sec:models}
+Each model we compare with SMIF-mix answers one question about it (Table~\ref{tab:models}). All are evaluated on the
+same reads and positions.
+
+\textbf{Does mixture supervision lose anything?} \emph{SMIF-own} is the same network trained on each cell type's own
+tracks, which a real mixed sample does not provide. It shows what the network can reach with the easier
+supervision, and SMIF-mix is compared against it.
+
+\textbf{Is training on the sample needed?} The \emph{pretrained} model is SMIF-own trained on the four development
+cell lines and applied to the held-out cell lines without retraining: the alternative of using a model trained on
+other cells. As a second view of transfer, we also apply the SMIF-mix models trained on each development pair to the
+held-out cell lines.
+
+\textbf{Is a deep network needed?} Three models are trained with the same mixture supervision as SMIF-mix
+(Appendix~\ref{app:ladder}):
+\begin{itemize}
+  \item \emph{Rules}: one fixed rule per assay, written from known biology, scores each position of a read (for
+    example, H3K4me3 on a nucleosome next to an accessible, unmethylated CpG island); only a scale and an offset per
+    assay are learned. The rules may use genome annotations such as CpG islands, genes and the CTCF motif.
+  \item \emph{Features+MLP}: a small multilayer perceptron on 31 hand-crafted features computed from the read and the
+    DNA at each position, such as accessibility and methylation summaries in windows around it, nearby footprints, and
+    GC and CpG content.
+  \item \emph{SMIF+features}: SMIF-mix with the same 31 features as extra input channels, which asks whether the
+    network already captures what they carry.
+\end{itemize}
+
+\begin{table}[t]
+\caption{Models compared. All except the pretrained model are trained on the pair they are evaluated on.}
+\label{tab:models}
+\small
+\begin{tabular}{@{}lp{0.58\columnwidth}l@{}}
+\toprule
+Model & What it is & Seeds \\
+\midrule
+SMIF-mix & SMIF, mixture supervision (main model) & 3 \\
+SMIF-own & SMIF, each cell type's own tracks & 3 \\
+Pretrained & SMIF-own on 4 other cell lines, not retrained & 2 \\
+Rules & fixed rules per assay, scale fitted & 1 \\
+Features+MLP & MLP on 31 hand-crafted features & 3 \\
+SMIF+features & SMIF-mix with the 31 features as inputs & 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Readouts and their values under \texorpdfstring{$H_0$}{H0}}
-%% Table: readout | what it tests | value under H0 | source.
-%% - bulk: own-track r, fraction of the replicate ceiling, MSE, mixture r (H0: perfect, so necessary only);
-%% - fiber-origin AUC at differential bins (0.5), sign accuracy (0.5), differential r (0);
-%% - random split of one library (AUC 0.5 for every model: a control, not H0); shuffle control;
-%% - CTCF footprint H1 (0), X inactivation Xa - Xi (0), CpG flips (0), poised open - closed (0);
-%% - mark specificity (pending).
-%% Statistics: "clear" = |delta| > 2 SE over seeds and every seed pairing the same sign; per-site tests Wilcoxon
-%% p < 0.01 (sealed_test_protocol.md §4).
-\todo{Readouts table and statistics.}
+\label{sec:readouts}
+Recall the trivial solution $H_0$ (Section~\ref{sec:problem}): a model that predicts the window's bulk label on every
+read. It fits every bulk label exactly but says nothing about any single molecule. Each readout therefore has a value
+that $H_0$ would give, and only readouts on which $H_0$ fails can show per-molecule information
+(Table~\ref{tab:readouts}).
+\begin{itemize}
+  \item \emph{Bulk} readouts compare the average of a cell type's reads with its track. A track is itself an
+    average over molecules, and many different sets of per-read predictions have the same average. A good bulk score
+    is therefore required, but it says nothing about whether any single read is predicted well: $H_0$ would score
+    perfectly.
+  \item \emph{Between-cell} readouts compare the molecules of the two cell types at the differential bins, 1\,kb bins
+    where the two tracks clearly differ. Under $H_0$ in the mixture setting, both cell types' molecules get the same
+    mixture track, so these readouts sit at chance. Two controls, a random split of one library and a shuffle of
+    reads between windows, check that they measure the molecules and not noise (Appendix~\ref{app:controls}).
+  \item \emph{Within-cell} readouts are tests from biology. They compare molecules of one cell type at the same locus,
+    which share one label, so $H_0$ gives them identical predictions and a difference of 0. These are the only
+    readouts that test variation within a cell type.
+\end{itemize}
 
-\subsection{The sealed test}
-%% Frozen 27 Nov before any chr19 output: chr19, HCT116 + MCF-7, endpoints P1-P7, scored once (29 Nov). Change
-%% log: P1 dropped before scoring (its floor is the measured mixture track, an oracle); SMIF+features added after
-%% scoring as a secondary model, with the prediction written first. Earlier use of the held-out cells on chr21
-%% disclosed. Source: sealed_test_protocol.md.
-\todo{Sealed-test protocol in brief.}
+\begin{table}[t]
+\caption{Readouts. The last column is the value a model following $H_0$ would give.}
+\label{tab:readouts}
+\small
+\begin{tabular}{@{}p{0.43\columnwidth}p{0.36\columnwidth}l@{}}
+\toprule
+Readout & Compares & $H_0$ \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Bulk}} \\
+Own-track $r$, fraction of ceiling, MSE & mean of a cell type's reads vs.\ its track & perfect \\
+Mixture $r$ & mean of the pooled reads vs.\ mixture track & perfect \\
+\multicolumn{3}{@{}l}{\emph{Between cells, at differential bins}} \\
+Fiber-origin AUC & reads of $A$ vs.\ reads of $B$ & 0.5 \\
+Sign accuracy, differential $r$ & predicted vs.\ true $A-B$ difference & 0.5, 0 \\
+\multicolumn{3}{@{}l}{\emph{Within cells: biology}} \\
+CTCF footprint & protected vs.\ open reads at bound CTCF sites & 0 \\
+X inactivation & active vs.\ inactive X copy at silenced promoters & 0 \\
+CpG flips & a read vs.\ the same read with its CpGs flipped & 0 \\
+Poised regions & open vs.\ closed reads at poised tiles & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The biology tests are defined in Section~\ref{sec:res-molecule}, where they are reported, and in
+Appendix~\ref{app:protocol}. A difference between two models is \emph{clear} if it exceeds two standard errors over
+training seeds and every pairing of their seeds has the same sign. A per-site or per-gene test \emph{passes} if the
+median effect has the expected sign with a Wilcoxon signed-rank $p<0.01$.
 
 %% ================================================================================================================
 \section{Results}
@@ -575,6 +657,20 @@ the last epoch. The random seed changes the initialization and the windows and r
 \section{X inactivation with block phasing}
 \label{app:xi}
 \todo{Per-block Xi call and its validation on GM12878 (Dec\_04.md §3).}
+
+\section{Controls for the between-cell readouts}
+\label{app:controls}
+Two controls check that the between-cell readouts measure the molecules rather than noise or the locus. Both are run
+on SMIF-mix, on a subset of the test windows.
+\begin{itemize}
+  \item \emph{Random split of one library.} Each cell line's reads are split into two halves at random by read name.
+    The halves come from one library and share one track, so the fiber-origin AUC between them should be 0.5 for any
+    model. A value above 0.5 would mean that the AUC picks up differences between random sets of reads.
+  \item \emph{Shuffle.} The reads of each window are replaced by the same cell type's reads from another window of the
+    same chromosome (one fixed random pairing, the same for both cell types), while the window's reference sequence and
+    label stay. If the predictions come from the reads, the per-molecule readouts should fall to chance; if they came
+    from the reference sequence, they would survive.
+\end{itemize}
 
 \section{Sealed-test protocol and change log}
 \label{app:protocol}
