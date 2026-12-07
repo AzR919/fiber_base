@@ -31,6 +31,22 @@ ASSAY_NAME = {"atac": "ATAC", "ctcf": "CTCF", "h3k4me3": "H3K4me3", "h3k27ac": "
               "h3k36me3": "H3K36me3", "h3k27me3": "H3K27me3", "h3k9me3": "H3K9me3"}
 ACCENT = "#0072B2"
 HEAT_CMAP = "magma"
+ASSAYS = ["atac", "ctcf", "h3k4me3", "h3k27ac", "h3k4me1", "h3k36me3", "h3k27me3", "h3k9me3"]   # display order
+
+# models compared (Table 2): internal name -> paper name, colour, marker. SMIF family in greys, baselines in colour.
+MODELS = ["R1a-S", "Pair-S", "R1a+F-S", "DEV4NF", "MLP-S", "Rules-S"]
+MODEL_NAME = {"R1a-S": "SMIF-mix", "Pair-S": "SMIF-own", "R1a+F-S": "SMIF+features", "DEV4NF": "Pretrained",
+              "MLP-S": "Features+MLP", "Rules-S": "Rules"}
+MODEL_COL = {"R1a-S": "#111111", "Pair-S": "#9a9a9a", "R1a+F-S": "#111111", "DEV4NF": "#6a3d9a",
+             "MLP-S": "#E69F00", "Rules-S": "#8c6d31"}
+MODEL_MARK = {"R1a-S": "o", "Pair-S": "o", "R1a+F-S": "P", "DEV4NF": "D", "MLP-S": "s", "Rules-S": "v"}
+MODEL_HOLLOW = set()        # markers drawn with a white face (none; open markers mean "fails" in Figure 3)
+
+# a read's state at a CTCF motif; the two copies of an X-linked gene
+STATE = {"footprint": "#1a1a1a", "open": FEATURE["MSP"], "nucleosome": FEATURE["nuc"]}
+XCOPY = {"Xa": "#4d4d4d", "Xi": FEATURE["CpG"]}     # the inactive copy is the methylated one
+XCELL_NAME = {"HG008_3E4": "HG008", "GM25455_LCL": "GM25455", "HEK293T_200U": "HEK293T"}
+EXPECT_FILL = "#e9f3ee"      # background on the side of 0 that biology expects
 
 FS = 6.5                     # body text
 FS_SMALL = 5.5
