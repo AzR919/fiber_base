@@ -335,19 +335,34 @@ Label $Y$ & $K\times L$ & FC $\ge0$ & bulk track (own or mixture) \\
 %% Details (architecture, inputs, windows, optimization): Appendix C. Code / configs: models.py, configs/models/model16,
 %% configs/training/train04, configs/data/data36-39, trainer.py.
 
-SMIF has three parts (Figure~\ref{fig:overview}): a network that maps each read to per-position predictions, an
+SMIF has three parts (Figure~\ref{fig:overview}b): a network that maps each read to per-position predictions, an
 aggregation that averages these predictions into a bulk prediction, and a loss that compares the bulk prediction with
 the label. The same model is trained in both supervision settings; only the windows and their labels differ.
 Appendix~\ref{app:model} gives the details.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\fbox{\parbox{0.92\columnwidth}{\centering\vspace{2em}\todo{Overview figure: the reads of a window and the reference
-$\rightarrow$ the per-read network $\rightarrow$ one output per read and assay $\rightarrow$ average over the reads
-$\rightarrow$ loss against the bulk label (own track, or the mixture track for a pooled window).}\vspace{2em}}}
-\caption{Overview of SMIF.}
+\includegraphics[width=\textwidth]{../figures/paper_figs/fig1_mix.pdf}
+%% Single-cell alternative for panel c (NR2F6 promoter in HCT116): ../figures/paper_figs/fig1_single.pdf
+%% Both from plots_code/paper_figs/fig1.py; data in reports/figures/paper_figs/data/.
+\caption{SMIF imputes bulk assays onto single Fiber-seq molecules, supervised only by the bulk of a mixed sample.
+\textbf{(a)} A mixed sample of two cell types gives Fiber-seq reads, one per molecule, whose cell type of origin is
+unknown, and a single bulk track of the mixture (here H3K4me3). The reads shown are real molecules from the locus in
+(c).
+\textbf{(b)} SMIF. Every read, with the reference sequence of the window, passes through the same per-read network,
+and nothing passes between reads. Each read receives eight predicted tracks (ATAC, CTCF and six histone marks; one
+heatmap per read). The reads' predictions are averaged in fold-change units, and the average is compared with the bulk
+label: the mixture's track for SMIF-mix, or the cell type's own track for SMIF-own.
+\textbf{(c)} A 5\,kb window on the held-out chromosome 19 near \emph{CCNP}, where HCT116 and MCF-7 carry H3K4me3 in
+different places, and SMIF-mix, trained on HCT116 + MCF-7 mixtures only. Top: the average of SMIF-mix's predictions
+over each cell type's fibers (lines) follows the shape of that cell type's own ENCODE track (shaded), not the mixture's
+track (dashed). Middle: predicted H3K4me3 on every fiber, grouped by cell type, which the model is never told; light
+grey marks positions outside a read. Right: three fibers, with what Fiber-seq measured on each (nucleosomes,
+accessible patches, m6A, methylated CpGs) and SMIF-mix's prediction; the dashed line is the ENCODE track, which gives
+every fiber the same value. Fibers are ranked by their mean prediction over their cell type's marked region (shaded,
+top), and the examples are picked by rule from that ranking. Tracks in $\operatorname{asinh}$ fold change.}
 \label{fig:overview}
-\end{figure}
+\end{figure*}
 
 \textbf{Per-read network.} The network takes one read (its four channels) and the reference sequence of the window,
 and outputs eight non-negative tracks over the 5\,kb window, one per assay. It is a convolutional U-Net with a
