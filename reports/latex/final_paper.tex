@@ -27,6 +27,7 @@
 
 \citestyle{acmauthoryear}
 \usepackage{booktabs}
+\usepackage{array}
 
 \begin{document}
 
@@ -409,8 +410,8 @@ model's correlation as a fraction of this ceiling (Appendix~\ref{app:data}).
 The final evaluation was run as a \emph{sealed test}: its protocol, with the models, the readouts, pass/fail criteria
 and the expected results, was written down before any prediction on chr19 was made, and it was scored once. The
 held-out cell lines had been used on chr21 during development, but chr19 had not been used at all, and no model had
-seen the three X-inactivation cell lines. Appendix~\ref{app:protocol} gives the protocol and the two changes made to
-it, both logged.
+seen the three X-inactivation cell lines. Appendix~\ref{app:protocol} gives the protocol, its endpoints and the
+changes made to it, all logged.
 
 \subsection{Models compared}
 \label{sec:models}
@@ -689,12 +690,18 @@ has no footprint effect and puts H3K4me3 on open reads everywhere, and Rules res
 Among the models compared, only the networks trained on the sample are both accurate on bulk and pass every
 per-molecule test.
 
+%% Sources: Nov_29_sealed.md §1, §8; details and endpoint table in Appendix J (app:protocol).
 \subsection{The sealed test}
 \label{sec:res-sealed}
-%% Endpoint table P2-P7 (Nov_29_sealed.md §1): P2, P4, P5, P6, P7 pass; P3 fails (SMIF-mix ties Pretrained on AUC
-%% and differential r, beats it on bulk). Expected failures checked (§8): H3K27me3 on the Xi did not fail for the
-%% sealed-trained models. SMIF+features (added after scoring): both predictions held.
-\todo{Sealed-test endpoints.}
+All results above come from the sealed test (Section~\ref{sec:data}). Before any prediction
+on chr19, its protocol fixed six primary endpoints, each with a pass criterion and an expected result, and it was
+scored once (Table~\ref{tab:sealed} in Appendix~\ref{app:protocol}). Five endpoints pass: SMIF-mix separates the two
+cell types' molecules, costs nothing on bulk against SMIF-own, is clearly above Features+MLP and Rules, and shows the
+CTCF footprint effect (in every seed) and the X-inactivation effect. The sixth, also expected to pass, fails: SMIF-mix
+is not clearly better than the pretrained model on the between-cell readouts, although it is on bulk. Our claim about
+pretrained models is therefore narrower than planned (Section~\ref{sec:discussion}). None of the failures predicted
+from the development pairs occurred; for example, SMIF-mix put H3K27me3 on the inactive X, where every development
+model had put it on the active copy.
 
 %% ================================================================================================================
 \section{Discussion}
@@ -902,6 +909,71 @@ on SMIF-mix, on a subset of the test windows.
 
 \section{Sealed-test protocol and change log}
 \label{app:protocol}
-\todo{Summary of sealed\_test\_protocol.md, its change log, and every endpoint's outcome.}
+%% Sources: sealed_test_protocol.md (frozen 27 Nov 2026; §4 endpoints, §6 expected failures, §7 procedure, §9 change
+%% log); Nov_29_sealed.md §1, §8, §10.
+\textbf{Protocol.} The protocol was written and frozen before any model produced output on chr19. It fixed the cell
+lines (HCT116 + MCF-7, and the three X-inactivation lines), the chromosome (chr19), the models and their training
+recipes, every readout, the primary endpoints with their pass criteria (Table~\ref{tab:sealed}), the expected result
+of each, and a list of results expected to fail. Its rules: the test is run once, and every result is reported, pass
+or fail; any change is logged with its date and reason; a change made after seeing chr19 results is reported as such.
+Training used only chr20 and chr22. Everything needed for scoring (windows, differential bins, molecule targets,
+replicate tracks) was built without running any model on chr19, and the analysis scripts were written and tested in a
+dry run on a development pair on chr21, so that scoring needed no code changes.
+
+\begin{table*}[t]
+\caption{Primary endpoints of the sealed test, as frozen before any prediction on chr19 and scored once. SE: standard
+error over seeds. The protocol expected all six to pass, E5 at least on the seed mean.}
+\label{tab:sealed}
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.29\textwidth}%
+  >{\raggedright\arraybackslash}p{0.28\textwidth}l@{}}
+\toprule
+& Question & Pass criterion & Result & \\
+\midrule
+E1 & Does SMIF-mix separate the two cell types' molecules? & fiber-origin AUC clearly above 0.5; random split within
+  $0.5\pm0.02$ & AUC 0.598 (SE 0.003); split 0.498 / 0.501 & pass \\
+E2 & Is SMIF-mix better than the pretrained model? & clearly higher fiber-origin AUC and differential $r$ & $+0.008$
+  (SE 0.005) and $+0.006$ (SE 0.010) & \textbf{fail} \\
+E3 & Does mixture supervision cost accuracy? & SMIF-mix not clearly below SMIF-own on own-track $r$ (both cell types)
+  or mixture $r$ & 0.611 vs.\ 0.611, 0.551 vs.\ 0.553; 0.647 vs.\ 0.646 & pass \\
+E4 & Is the network needed? & SMIF-mix clearly above Features+MLP and Rules on mixture $r$ & $+0.126$ (SE 0.012) and
+  $+0.292$ & pass \\
+E5 & CTCF footprints & passes on the seed mean and in at least 2 of 3 seeds, in both cell types & $+1.04$ / $+1.08$; 3
+  of 3 seeds in both & pass \\
+E6 & X inactivation & each active mark (ATAC, H3K4me3, H3K27ac) passes in at least 2 of the 3 cell lines & each mark
+  in all 3 & pass \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{Outcome.} Five of the six endpoints pass. E5 passes in every seed, although the protocol allowed one seed to
+fail, since two of 24 development runs had lost the footprint effect. E2 fails: SMIF-mix is clearly better than the
+pretrained model on bulk in HCT116 and on the mixture (Section~\ref{sec:res-bulk}), but the two tie on the
+between-cell readouts that E2 uses.
+
+\textbf{Expected failures.} From the development pairs, the protocol listed four results expected to fail. None did.
+(i)~Every development model had predicted H3K27me3 higher on the active X copy; SMIF-mix and SMIF-own predicted it
+higher on the inactive copy in all three cell lines (the pretrained model and the development-trained SMIF-mix models
+still did not). (ii)~The Polycomb readouts might fail in HCT116, whose genome is heavily methylated; they passed.
+(iii)~H3K9me3, the hardest assay in development, reached own-track $r$ 0.59 and 0.55. (iv)~Single seeds might lose the
+CTCF footprint effect; none did.
+
+\textbf{Change log.} All changes were logged in the protocol.
+\begin{itemize}
+  \item \emph{Before scoring:} the SMIF-mix models trained on the two development pairs were added as secondary
+    references, applied without retraining. No endpoint changed.
+  \item \emph{Before scoring:} a seventh primary endpoint was dropped. It required SMIF-mix's own-track $r$ to exceed
+    that of the mixture track itself, the value of ``the bulk on every molecule''. A dry run on a development pair
+    measured this floor for the first time: the mixture track correlates with each cell type's own track at 0.79 and
+    0.83, far above what any prediction from reads reaches (0.47 and 0.62 there). Most bulk signal is shared between
+    cell types, so the endpoint would have measured how similar the two cell types are, not whether the model reads
+    each one's molecules. The floor and the partial $r$ given the mixture stayed as secondary readouts.
+  \item \emph{After scoring:} a bug in the analysis's lookup of output folders left out a few seeds in the first pass.
+    After the fix every run has all its seeds; no endpoint's outcome changed.
+  \item \emph{After scoring:} SMIF+features was added as a secondary model, to complete the comparison with the
+    simpler models on the sealed pair. Before training it, we logged the expected result from development: equal to
+    SMIF-mix on bulk, with the same or a slightly weaker CTCF footprint effect. Both held (Tables~\ref{tab:bulk}
+    and~\ref{tab:molecule}).
+\end{itemize}
 
 \end{document}
