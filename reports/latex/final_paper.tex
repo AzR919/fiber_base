@@ -706,25 +706,82 @@ model had put it on the active copy.
 %% ================================================================================================================
 \section{Discussion}
 \label{sec:discussion}
-%% - Train on the sample or use a pretrained model? P3 failed; dev transfer to an unseen pair dropped to
-%%   near-chance sign accuracy; SMIF-mix trained on K562 + H1 transfers poorly to the sealed cells, GM12878 + HepG2
-%%   well; Pretrained gets H3K27me3 on the Xi backwards. Claim: at least as good, without depending on the
-%%   pretrained cells covering the sample (Nov_29_sealed.md §2).
-%% - A larger per-molecule effect is not a better model (Features+MLP); bulk accuracy alone cannot validate an
-%%   imputation either.
-%% - Limitations: TODO_extended.md §10, the starred items (synthetic 50/50 mixtures of two cell lines; built, not
-%%   measured, mixture labels; library confound; no per-molecule ground truth; tests tied to the inputs; cell lines
-%%   only; one sealed pair).
-%% - Future: real mixed samples (plant data), unequal shares and more cells, per-molecule ground truth (DiMeLo-seq).
-\todo{Discussion.}
+%% Sources: TODO_extended.md §10 (argument, limitations), Nov_29_sealed.md §2 (transfer), Nov_13_extended.md §3
+%% (dev transfer, library control).
+We set out to impute bulk chromatin assays onto single Fiber-seq molecules using only the bulk of a mixed sample as
+supervision. On held-out cell lines and an unseen chromosome, the averaged predictions of SMIF-mix match each cell
+type's track as well as a model trained on that track, and its predictions for single reads differ the way known
+biology says, between and within cell types. Below we discuss why this works, what it means for pretrained models, how
+such a model should be evaluated, and what our evidence does not show.
+
+\textbf{Why the trivial solution is not learned.} Nothing in the loss rules out $H_0$: predicting the bulk label on
+every read fits every label exactly. But the network sees one read and the reference sequence at a time, and the reads
+of a window differ. To follow $H_0$ it would have to recover the window's bulk label from any one of them. A mapping
+from a read's own chromatin to marks fits the averages of many windows at once, and it is what SMIF-mix appears to
+learn: its output follows the read rather than the locus (the shuffle control), and changes when one read's
+methylation is edited (the CpG flips). This is an empirical finding, not a guarantee; it rests on the model's inductive
+biases and on how much the molecules of a window vary.
+
+\textbf{Train on the sample, or use a pretrained model?} A model trained on other cell lines needs no training on the
+sample, and on the held-out pair it tied SMIF-mix on the between-cell readouts (Section~\ref{sec:res-sealed}). Whether
+such a model transfers depends on what it was trained on. On the development pairs, models applied to a pair they had
+not seen lost much of their between-cell accuracy: on K562 and H1, sign accuracy fell from 0.80--0.83 to about 0.60,
+against 0.5 for chance. On the held-out pair,
+the SMIF-mix trained on GM12878 + HepG2 transferred almost fully, and the one trained on K562 + H1 did not. Both
+held-out lines are epithelial carcinomas, like HepG2, which may explain why the pretrained model, trained on HepG2
+among others, transferred well; we have not tested this. The pretrained and development-trained models also put
+H3K27me3 on the active X copy in most of the X-inactivation cell lines, where the models trained on the sample put it
+on the inactive copy. For a new tissue one cannot know in advance
+whether a pretrained model's cells resemble it. Training on the sample's own mixture covers its cell types by
+construction, needs only the bulk data a study would collect anyway, and took about two hours on a slice of one GPU.
+
+\textbf{Evaluating weakly supervised imputation.} Two lessons from our comparisons apply beyond this model.
+First, bulk accuracy cannot validate an imputation: $H_0$ is perfect on it, and different per-molecule predictions
+share one average. Second, a larger per-molecule effect is not a better model. Features+MLP gave open reads at poised
+tiles four to five times SMIF-mix's H3K4me3 contrast, but it gave open reads the same boost at tiles with neither mark;
+a higher fiber-origin AUC could likewise come from pushing every read toward its cell type's mean. Readouts are
+informative when we know what $H_0$ gives on them and the direction biology predicts, and they are best read together,
+across models of increasing capacity.
+
+\textbf{Limitations.} Our mixtures are synthetic: two cell lines at an equal, known share, with a label built as the
+average of the two ENCODE tracks. A real mixed sample has many cell types at unknown shares, and its bulk assay is one
+experiment, with its own input and normalisation. Each cell line is a single Fiber-seq library, so cell type is
+confounded with library; on development data, two libraries of one cell line differed far less than two cell lines did
+(mean per-bin $|\mathrm{AUC}-0.5|$ of 0.04--0.09 against 0.17--0.25), but this was measured on one cell line. Without
+per-molecule labels, our tests show direction, not whether a single prediction has the right level. Several tests are
+partly tied to the inputs: silenced X promoters are methylated, so a model could pass the X-inactivation test by
+mapping methylation to silence, and the CpG flips show that the model responds to methylation, not that its response is
+right for every molecule. H3K36me3 and H3K9me3, broad marks that span more than a window, have only bulk readouts. All
+data come from cell lines, mostly cancer lines, and the sealed test has one held-out pair and one chromosome; one pair
+cannot settle whether pretrained models usually transfer.
+
+\textbf{Future work.} The next step is a real mixed sample with Fiber-seq and bulk assays of the same material, such
+as a tissue, which also tests unequal and unknown shares. Mixtures of more than two cell types can be built from the
+same data. Single-molecule measurements of histone marks \citep{Altemose22} would give per-molecule labels for a
+direct check, where they exist for the same cells. More held-out pairs would show how often pretrained models
+transfer.
 
 \section{Conclusion}
 \label{sec:conclusion}
-\todo{Conclusion.}
+Bulk assays describe the average over thousands to millions of cells, while Fiber-seq reads single molecules but measures only
+accessibility and methylation. SMIF connects the two: a per-read network trained so that the average of its
+predictions matches the bulk of a mixed sample. Trained on mixtures of two cell lines, it recovers each cell type's
+track as well as a model trained on that track, and assigns marks to single molecules in the way known biology
+predicts, on cell lines and a chromosome it never saw, in a test fixed in advance and scored once. Simpler models with
+the same supervision fall short. Training on the sample itself was as good as a model pretrained on other cell lines,
+without depending on how closely those resemble the sample. Bulk data that studies already collect can thus supervise
+chromatin maps of single molecules.
 
 %% ================================================================================================================
+\section*{Use of generative AI}
+We used Claude (Anthropic), through Claude Code, as an assistant throughout this work: to write and debug code for
+data processing, training and analysis, to run jobs on the compute clusters, and to draft and edit the text of this
+paper. The authors designed the study, made every methodological decision, including the sealed-test protocol,
+checked the code, results and text, and take full responsibility for the content.
+
 \begin{acks}
-\todo{Acknowledgements and funding; compute: Digital Research Alliance of Canada (nibi, fir).}
+This research received no specific funding. Models were trained and evaluated on the Nibi and Fir clusters of the
+Digital Research Alliance of Canada.
 \end{acks}
 
 \nocite{*}   % lists every entry of proposal.bib while the text has no citations yet; remove once it does
