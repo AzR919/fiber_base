@@ -332,13 +332,46 @@ Label $Y$ & $K\times L$ & FC $\ge0$ & bulk track (own or mixture) \\
 %% ================================================================================================================
 \section{Method}
 \label{sec:method}
-%% Reuse the old draft's Section 4 (per-molecule network model16: read + reference encoders, U-Net, transformer
-%% bottleneck, softplus; no FIRE input; fold-change-consistent aggregation; loss). Update:
-%% - training: 3 seeds per model (not 2); 15 epochs x 5,000 windows; train chr20, validation chr22;
-%% - mixture recipe R1a (Nov_27.md, TODO_extended §2b): one fixed share 0.5, each window's stack balanced to exactly
-%%   that share (up to 100 fibers), target = the mixture track; configs data36 / data37 / data38;
-%% - overview figure (reads + reference -> per-read network -> FC-space average -> loss against the mixture track).
-\todo{Method.}
+%% Details (architecture, inputs, windows, optimization): Appendix C. Code / configs: models.py, configs/models/model16,
+%% configs/training/train04, configs/data/data36-39, trainer.py.
+
+SMIF has three parts (Figure~\ref{fig:overview}): a network that maps each read to per-position predictions, an
+aggregation that averages these predictions into a bulk prediction, and a loss that compares the bulk prediction with
+the label. The same model is trained in both supervision settings; only the windows and their labels differ.
+Appendix~\ref{app:model} gives the details.
+
+\begin{figure}[t]
+\centering
+\fbox{\parbox{0.92\columnwidth}{\centering\vspace{2em}\todo{Overview figure: the reads of a window and the reference
+$\rightarrow$ the per-read network $\rightarrow$ one output per read and assay $\rightarrow$ average over the reads
+$\rightarrow$ loss against the bulk label (own track, or the mixture track for a pooled window).}\vspace{2em}}}
+\caption{Overview of SMIF.}
+\label{fig:overview}
+\end{figure}
+
+\textbf{Per-read network.} The network takes one read (its four channels) and the reference sequence of the window,
+and outputs eight non-negative tracks over the 5\,kb window, one per assay. It is a convolutional U-Net with a
+transformer at its bottleneck, so that each output position can use the whole read. Reads are processed
+independently: they share the network's weights, but no information passes between them, so a read's output depends
+only on the read and the reference. We do not give the network FIRE calls \citep{Vollger24}, which are derived with
+the help of bulk data.
+
+\textbf{Aggregation.} The label exists only for the window, so the reads' outputs are averaged into a bulk
+prediction. Following the observation model (Equation~\ref{eq:obs}), we average in fold-change units:
+\begin{equation}
+\hat y_k(x)=\frac{1}{|F_x|}\sum_{f\in F_x} z_{f,k}(x),
+\label{eq:agg}
+\end{equation}
+where $F_x$ is the set of reads covering $x$. If all reads agree, the bulk prediction equals each read's output, so a
+read's output is on the same scale as a bulk track. A pooled window is averaged exactly as its mixture label is formed
+(Equation~\ref{eq:mix}): if each read's output matched its own cell type's track, the bulk prediction would equal the
+mixture label.
+
+\textbf{Training.} The loss is the squared error between the bulk prediction and the label, at positions covered by at
+least 5 reads. SMIF-own is trained on windows of up to 100 reads of one cell type, labelled with that cell type's
+track. SMIF-mix is trained on windows that hold the same number of reads from each of two cell types, labelled with the
+mixture track; it is never told which read comes from which cell type. Training uses 5\,kb windows on one chromosome
+(chr20), and SMIF-mix and SMIF-own are each trained with three random seeds.
 
 %% ================================================================================================================
 \section{Experimental design}
@@ -481,9 +514,51 @@ An assay enters the mixture label only if both cell types have a track for it.
 where $a_k\in\{0,1\}$ says whether the label has assay $k$; positions covered by fewer than 5 reads are not scored,
 since their average is dominated by single reads.
 
-\section{Data and training details}
+\section{Model and training details}
+\label{app:model}
+
+\textbf{Inputs.} The network reads the four channels of Section~\ref{sec:problem} (m6A, CpG methylation, MSPs and
+nucleosomes) and the one-hot reference. FIRE calls \citep{Vollger24} are left out: FIRE elements are called by a
+classifier trained with bulk DNase-seq and CTCF ChIP-seq data, so the channel would bring bulk-assay knowledge into
+the input, and leaving it out costs no bulk accuracy (Appendix~\ref{app:ablations}). Each read is scored over its
+\emph{span}: its alignment trimmed to its first and last nucleosome call, outside of which the fiber's accessibility
+cannot be called. The inputs cover the whole alignment, but the outputs, the coverage count and the loss use only
+the span.
+
+\textbf{Architecture.} The network maps one read and the reference to 8 tracks of length $L=5{,}000$:
+\begin{itemize}
+  \item \emph{Encoders.} Two convolutional blocks of the same design, one for the read's channels and one for the
+    reference, each map their input to 8 features per position. Each block has two convolutions of width 15 with group
+    normalization, GELU activations and a residual connection. The reference is encoded once per window and shared by
+    all its reads. The two feature maps are concatenated.
+  \item \emph{U-Net.} Three encoder levels (24, 48 and 96 features, each a convolutional block followed by max-pooling
+    by 2) reduce the 5,000 positions to 625 tokens. Three decoder levels (transposed convolutions and blocks, with skip
+    connections from the encoder) bring them back to full resolution.
+  \item \emph{Transformer bottleneck.} Two transformer encoder layers (96 dimensions, 4 heads, sinusoidal positional
+    encoding) attend over the 625 tokens.
+  \item \emph{Output.} A $1\times1$ convolution gives 8 values per position, and a softplus makes them non-negative.
+    Outputs outside the read's span are set to 0.
+\end{itemize}
+There is no attention or pooling across reads, so the model is invariant to the order of the reads.
+
+\textbf{Training windows.} Each training example is one 5\,kb window on chr20 with its reads and its label. Half of
+the windows are centred on ENCODE candidate cis-regulatory elements, shifted at random by up to 200\,bp, and half are
+placed uniformly at random. Validation uses a fixed set of 200 windows on chr22. The test chromosomes
+(Section~\ref{sec:design}) are never used for training or for choosing checkpoints. An own-track window holds up to
+100 reads of one cell type, drawn at random from those covering it. A mixture window holds the same number of reads
+from each of the two cell types, up to 50 each, drawn at the same position; if one cell type has fewer reads there,
+the window shrinks rather than tilting the share, and windows with fewer than 10 reads in all are redrawn. Its label
+is computed from the reads actually present at each position (Equation~\ref{eq:mix}). Assays enter the loss only
+where the label has them (Appendix~\ref{app:units}).
+
+\textbf{Optimization.} AdamW (learning rate $10^{-4}$, batch size 8), 15 epochs of 5,000 windows, and the learning
+rate reduced when the validation loss has not improved for 2 epochs. We use mixed precision and gradient
+checkpointing; one training run takes about 2.2 hours on a 20\,GB slice of an NVIDIA H100 GPU. We use the model after
+the last epoch. The random seed changes the initialization and the windows and reads drawn.
+
+\section{Data}
 \label{app:data}
-\todo{Fiber-seq libraries, ENCODE accessions, windows, preprocessing, compute (configs, old draft appendix B).}
+\todo{Fiber-seq libraries, ENCODE accessions, preprocessing (configs, old draft appendix B).}
 
 \section{Hand-crafted features and rules}
 \label{app:ladder}
