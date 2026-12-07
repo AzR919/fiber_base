@@ -468,8 +468,8 @@ that $H_0$ would give, and only readouts on which $H_0$ fails can show per-molec
     average over molecules, and many different sets of per-read predictions have the same average. A good bulk score
     is therefore required, but it says nothing about whether any single read is predicted well: $H_0$ would score
     perfectly.
-  \item \emph{Between-cell} readouts compare the molecules of the two cell types at the differential bins, 1\,kb bins
-    where the two tracks clearly differ. Under $H_0$ in the mixture setting, both cell types' molecules get the same
+  \item \emph{Between-cell} readouts compare the two cell types' predictions, mostly at the differential bins, 1\,kb
+    bins where the two tracks clearly differ. Under $H_0$ in the mixture setting, both cell types' molecules get the same
     mixture track, so these readouts sit at chance. Two controls, a random split of one library and a shuffle of
     reads between windows, check that they measure the molecules and not noise (Appendix~\ref{app:controls}).
   \item \emph{Within-cell} readouts are tests from biology. They compare molecules of one cell type at the same locus,
@@ -488,9 +488,10 @@ Readout & Compares & $H_0$ \\
 \multicolumn{3}{@{}l}{\emph{Bulk}} \\
 Own-track $r$, fraction of ceiling, MSE & mean of a cell type's reads vs.\ its track & perfect \\
 Mixture $r$ & mean of the pooled reads vs.\ mixture track & perfect \\
-\multicolumn{3}{@{}l}{\emph{Between cells, at differential bins}} \\
-Fiber-origin AUC & reads of $A$ vs.\ reads of $B$ & 0.5 \\
-Sign accuracy, differential $r$ & predicted vs.\ true $A-B$ difference & 0.5, 0 \\
+\multicolumn{3}{@{}l}{\emph{Between cells}} \\
+Fiber-origin AUC & reads of $A$ vs.\ reads of $B$, at differential bins & 0.5 \\
+Sign accuracy & sign of predicted vs.\ true $A-B$, at differential bins & 0.5 \\
+Differential $r$ & predicted vs.\ true $A-B$, at every base & 0 \\
 \multicolumn{3}{@{}l}{\emph{Within cells: biology}} \\
 CTCF footprint & protected vs.\ open reads at bound CTCF sites & 0 \\
 X inactivation & active vs.\ inactive X copy at silenced promoters & 0 \\
@@ -500,10 +501,19 @@ Poised regions & open vs.\ closed reads at poised tiles & 0 \\
 \end{tabular}
 \end{table}
 
-The biology tests are defined in Section~\ref{sec:res-molecule}, where they are reported, and in
-Appendix~\ref{app:protocol}. A difference between two models is \emph{clear} if it exceeds two standard errors over
-training seeds and every pairing of their seeds has the same sign. A per-site or per-gene test \emph{passes} if the
-median effect has the expected sign with a Wilcoxon signed-rank $p<0.01$.
+\textbf{Metrics.} Every readout is computed in asinh units, per assay, at every base covered by at least five reads,
+and then averaged over assays; Appendix~\ref{app:metrics} gives the exact definitions. Pearson $r$ asks whether the
+predicted profile follows the track, whatever its scale; the MSE asks whether its level is right. The fraction of
+ceiling divides $r$ by the replicate ceiling, so that an assay with a noisy track is not mistaken for one the model
+gets wrong. The differential bins are found from the tracks alone: in each 5\,kb window, the 1\,kb bin where the two
+cell types' tracks differ most, kept if they differ by roughly 1.6-fold or more. At these bins, sign accuracy asks
+whether the predicted difference between the cell types has the right sign, and the fiber-origin AUC asks whether a
+read's prediction tells which cell type it came from. The differential $r$ correlates the predicted and true
+differences at every base. The biology tests are defined in Section~\ref{sec:res-molecule}, where they are reported.
+
+\textbf{Statistics.} A difference between two models is \emph{clear} if it exceeds two standard errors over training
+seeds and every pairing of their seeds has the same sign. A per-site or per-gene test \emph{passes} if the median
+effect has the expected sign with a Wilcoxon signed-rank $p<0.01$.
 
 %% ================================================================================================================
 \section{Results}
@@ -514,13 +524,64 @@ median effect has the expected sign with a Wilcoxon signed-rank $p<0.01$.
 
 \subsection{Bulk: the molecules add up to the bulk}
 \label{sec:res-bulk}
-%% Nov_29_sealed.md §3 and §10, Nov_30.md (bulk tables with paper names), Dec_04.md §2.
-%% - SMIF-own 0.611 / 0.553 own-track r on chr19 (~0.7 of the replicate ceiling);
-%% - SMIF-mix 0.611 / 0.551, never saw an own track: a held-out test; partial r given the mixture 0.17 / 0.09;
-%% - SMIF+features = SMIF-mix (|delta| <= 0.012); Features+MLP 0.50 / 0.43; Rules 0.34 / 0.30;
-%% - Pretrained 0.571 / 0.528; MSE: SMIF-own lowest in MCF-7 (trains on these exact tracks).
-%% Close with: many sets of per-molecule values share one average -> Section 6.2.
-\todo{Bulk results, table and figure.}
+%% Sources: plots/sealed/evals/evals_table.tsv and evals_deltas.tsv (Nov_29_sealed.md §3, §4, §10); dev: Dec_04.md §2.
+Table~\ref{tab:bulk} gives the bulk readouts of the final evaluation, as means over the eight assays and over seeds.
+
+\textbf{SMIF-own.} Trained on each cell type's own tracks, SMIF reaches an own-track correlation of 0.61 in HCT116
+and 0.55 in MCF-7, which is 0.71 and 0.67 of the replicate ceiling. Accuracy differs between assays. It is highest for
+H3K4me3 and ATAC ($r\approx0.8$ in both cell types) and lowest for H3K36me3 and, in MCF-7, CTCF ($r\approx0.33$).
+\todo{figure: own-track r per assay and model.}
+
+\textbf{SMIF-mix matches it.} SMIF-mix never sees a cell type's own track, only the mixture track. Its own-track
+accuracy therefore tests how well it splits the mixture into the two cell types. It is the same as SMIF-own's: own-track
+$r$ 0.611 and 0.551 (SMIF-own 0.611 and 0.553), and mixture $r$ 0.647 (0.646); no difference is clear. Most of a track's
+signal is shared by the two cell types, so a high own-track $r$ could come from the shared part alone. The
+cell-specific part is there too: given the mixture track, SMIF-mix's predictions still correlate with each cell type's
+own track (partial $r$ 0.17 in HCT116, 0.09 in MCF-7). The one clear gap is the MSE in MCF-7 (0.234 against 0.219).
+SMIF-own is fitted to these exact tracks and gets their scale right; a mixture fixes only the average of the two cell
+types, not each one's scale.
+
+\textbf{Simpler models fall short.} Features+MLP and Rules are clearly below SMIF-mix on every bulk readout, by 0.13
+and 0.29 in mixture $r$. Rules beat Features+MLP only where a genome annotation carries the signal: on H3K36me3, which
+covers gene bodies ($r$ 0.33 against 0.20 in HCT116, 0.34 against 0.21 in MCF-7). Adding the 31 features to SMIF does
+not help: SMIF+features is within 0.013 of SMIF-mix on every readout, with no difference clear, so the network already
+extracts what the features carry. The two development pairs show the same order (Appendix~\ref{app:dev}): SMIF-mix
+and SMIF-own within 0.015 of each other at 0.64--0.75 of the ceiling, Features+MLP 0.13--0.18 lower in $r$, and Rules
+0.21--0.33 lower.
+
+\textbf{The pretrained model.} Trained on four other cell lines, the pretrained model is clearly below SMIF-mix in
+HCT116 (own-track $r$ $-0.04$) and on the mixture ($-0.04$). In MCF-7 the gap in $r$ is not clear, and its MSE is
+lower. How well a model trained elsewhere transfers depends on what it was trained on. Applied to the held-out cell
+lines, the SMIF-mix trained on GM12878 + HepG2 comes close to the one trained on them (own-track $r$ 0.589 and 0.537,
+no difference clear), while the one trained on K562 + H1 falls far behind (0.419 and 0.370). We return to this in
+Section~\ref{sec:discussion}.
+
+\begin{table*}[t]
+\caption{Bulk readouts of the final evaluation (chr19), as HCT116 / MCF-7 where a readout is per cell type. Means
+over the eight assays and over seeds; higher is better except for the MSE. Bold: best in each column; italics: second
+best; values equal at the precision shown share the mark. Among SMIF-mix, SMIF-own and SMIF+features no difference in
+$r$ is clear.}
+\label{tab:bulk}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Own-track $r$ & Fraction of ceiling & Mixture $r$ & MSE \\
+\midrule
+SMIF-mix & \emph{0.611} / 0.551 & 0.713 / 0.663 & \emph{0.647} & \textbf{0.203} / 0.234 \\
+SMIF-own & \emph{0.611} / \emph{0.553} & \emph{0.714} / \emph{0.666} & 0.646 & \emph{0.206} / \textbf{0.219} \\
+Pretrained & 0.571 / 0.528 & 0.664 / 0.635 & 0.608 & 0.235 / \textbf{0.219} \\
+Rules & 0.342 / 0.300 & 0.391 / 0.352 & 0.355 & 0.299 / 0.275 \\
+Features+MLP & 0.500 / 0.429 & 0.580 / 0.511 & 0.521 & 0.251 / 0.258 \\
+SMIF+features & \textbf{0.622} / \textbf{0.558} & \textbf{0.726} / \textbf{0.672} & \textbf{0.659} & \textbf{0.203} /
+  \emph{0.225} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+On bulk, then, mixture supervision costs nothing in correlation, and the network is needed.
+But $H_0$ would score perfectly on every readout in Table~\ref{tab:bulk}, and many different sets of per-read
+predictions have the same average. Whether the predictions for single reads are right is the subject of
+Section~\ref{sec:res-molecule}.
 
 \subsection{Per molecule: are the predictions right?}
 \label{sec:res-molecule}
@@ -656,6 +717,67 @@ the last epoch. The random seed changes the initialization and the windows and r
 \section{Data}
 \label{app:data}
 \todo{Fiber-seq libraries, ENCODE accessions, preprocessing (configs, old draft appendix B).}
+
+\section{Metrics}
+\label{app:metrics}
+%% Sources: metrics/APPENDIX.md, evaluator.py (paired readouts), data_prep/loci_spec.yaml (differential bins),
+%% Nov_13_extended.md §9 (ceiling), sealed_test_protocol.md §4 (statistics, AUC caveat).
+For a cell type, an assay and a base, $t$ is the label (the ENCODE track in asinh units) and $p$ the bulk
+prediction, the aggregate of the cell type's reads (Equation~\ref{eq:agg}). All readouts are computed per assay and
+then averaged over the assays the cell type has.
+
+\textbf{Scored bases.} A base is scored for a cell type and assay if ENCODE has that assay for the cell type and at
+least five of the cell type's reads cover the base, each read counted only over its span (from its first to its last
+nucleosome call). An average over fewer reads is too noisy to score. Training uses the same bases.
+
+\textbf{Own-track $r$ and MSE.} The own-track $r$ is the Pearson correlation of $p$ and $t$, pooled over every scored
+base of every test window. Because it is pooled across windows, it rewards getting right which windows are high as
+well as the profile within each window. It ignores the scale and offset of the prediction. The MSE, the mean of
+$(p-t)^2$ over the same bases, measures the level. Tracks differ in range between assays and cell types, so the MSE
+is only compared between models on the same cell type and assay.
+
+\textbf{Mixture $r$.} The same correlation for a mixture window: the aggregate of the pooled reads of both cell types
+against the mixture label (Equation~\ref{eq:mix}), on balanced mixtures as in training.
+
+\textbf{Replicate ceiling.} An ENCODE track averages $k$ replicates ($k=2$ or 3). Let $\rho$ be the Pearson
+correlation between two replicates at the scored bases of the test chromosome. If replicate noise is independent, the
+reliability of the averaged track is the Spearman--Brown value $R=k\rho/(1+(k-1)\rho)$, and the highest correlation
+any prediction can reach with it is $\sqrt{R}$. The fraction of ceiling is $r/\sqrt{R}$ per cell type and assay,
+averaged over assays; 1 means the prediction agrees with the track as well as the track's noise allows.
+
+\textbf{Partial $r$ given the mixture.} With $m$ the mixture label,
+\[
+  r(p,t\mid m)=\frac{r_{pt}-r_{mt}\,r_{pm}}{\sqrt{(1-r_{mt}^2)(1-r_{pm}^2)}},
+\]
+the correlation of $p$ and $t$ after a linear fit on $m$ has been removed from both. $H_0$ predicts $p=m$ and scores
+0. A positive value means the prediction follows the cell type's own track where it departs from the mixture.
+
+\textbf{Differential bins.} The differential bins of a pair of cell types $A$ and $B$ are built from the ENCODE tracks
+alone, before any model is run. Each 5\,kb test window is cut into 1\,kb bins. In each bin and assay, $d$ is the asinh
+of $A$'s mean fold change minus the same for $B$; bins where both are below 1.5 (a fold change of about 2, close to
+background) are skipped. The window's bin is the one with the largest $|d|$, and it is differential for that assay if
+$|d|\ge0.5$, about a 1.6-fold difference at high signal.
+
+\textbf{Sign accuracy.} At each differential bin, the sign of the difference between $A$'s and $B$'s mean predictions
+over the bin is compared with the sign of $d$. Sign accuracy is the fraction of bins where they agree; 0.5 is chance.
+
+\textbf{Differential $r$.} The Pearson correlation of $p_A-p_B$ with $t_A-t_B$, pooled over every base scored in
+both cell types. $H_0$ in the mixture setting gives both cell types the same prediction and scores 0.
+
+\textbf{Fiber-origin AUC.} At each differential bin, every read that covers the bin is given its mean prediction over
+the bin. The AUC is the probability that a random read of the cell type with the higher track has a higher
+prediction than a random read of the other. It is averaged over bins and then over assays; 0.5 means the predictions
+do not separate the cell types. The true value is unknown and below 1, because reads of one cell type differ. A value
+above 0.5 shows that the model separates the cell types' molecules, but a higher value is not by itself better:
+moving every read toward its cell type's mean would raise the AUC while erasing the variation within a cell type
+that per-molecule imputation is for. The within-cell tests are there to check that variation.
+
+\textbf{Statistics.} Differences between two models use the means over their training seeds, with standard error
+$\sqrt{s_1^2/n_1+s_2^2/n_2}$ from the seed standard deviations $s$ and seed counts $n$. A difference is clear if it
+exceeds two standard errors and every pairing of one model's seed with the other's has the same sign. For Rules, which
+has one run, the standard error comes from the other model's seeds alone. A biology test is computed per site or gene,
+averaged over seeds, and passes if the median effect has the expected sign with a Wilcoxon signed-rank
+$p<0.01$ over sites or genes.
 
 \section{Hand-crafted features and rules}
 \label{app:ladder}
