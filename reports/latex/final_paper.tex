@@ -214,13 +214,120 @@ of a mixed sample, and comes with an evaluation design for a setting in which no
 %% ================================================================================================================
 \section{Problem setup}
 \label{sec:problem}
-%% Reuse the old draft's Section 3 (coordinates, reads as instances, tracks as bag labels, observation model with
-%% A1-A3, task, the null H0). Changes:
-%% - add the mixture setting: a bag pools two cell types' reads at share q = 0.5; its label is the fold-change
-%%   mixture asinh(q sinh t_A + (1-q) sinh t_B); the model never sees t_A or t_B;
-%% - state that the mixture label is built from two ENCODE experiments, not measured (limitation, Section 7);
-%% - H0 = "bulk on every molecule": perfect bulk, no per-molecule information.
-\todo{Problem setup.}
+%% Mixture label as implemented: data_utils.py (mixed dataset), configs data36 / data37 / data38.
+
+We describe the data for one window of the genome: its coordinates and reference sequence, the molecules that cover
+it (the instances), the bulk tracks (the labels), and what the model must output. We then define the two supervision
+settings and the trivial solution that the evaluation has to rule out. Table~\ref{tab:data} summarizes the objects,
+and Appendix~\ref{app:bio} gives the biology background.
+
+\textbf{Coordinates and reference.} We work on windows of $L=5{,}000$ consecutive positions of the human genome,
+given as (\emph{chromosome, start, end}). The reference sequence of a window enters the model one-hot,
+$S\in\{0,1\}^{4\times L}$. It is the same in every cell type and every molecule, so it tells the model \emph{where}
+it is, but not \emph{which} cell type, or which molecule, it is looking at.
+
+\textbf{Molecules: the instances.} A Fiber-seq read is one chromatin fiber from a population of cells. After
+standard processing \citep{Jha24}, each read becomes $C=4$ event channels along the window:
+\begin{itemize}
+  \item m6A-marked bases, the accessible adenines (the raw Fiber-seq signal);
+  \item methylated CpGs, a second, independent chemical mark at C--G letter pairs;
+  \item methyltransferase-sensitive patches (MSPs), the accessible stretches;
+  \item nucleosomes.
+\end{itemize}
+The last two are computed from the m6A pattern. Each channel takes $+1$ where the event is present, $-1$ where it can
+be measured but is absent, and $0$ where it cannot be measured: outside the read, or at a letter where the event
+cannot occur. The $N$ reads that overlap a window (at most $N=100$) form a tensor $X\in\{-1,0,1\}^{C\times L\times N}$,
+with a coverage mask $M\in\{0,1\}^{L\times N}$. The reads are an unordered set. In phased samples a read also
+carries a haplotype tag; the model never sees it, and we use it only in evaluation.
+
+\textbf{Bulk tracks: the labels.} We want $K=8$ other properties on every read: accessibility measured by
+ATAC-seq, binding of the protein CTCF, and six histone marks (H3K4me3, H3K27ac, H3K4me1, H3K36me3, H3K27me3,
+H3K9me3), which mark active promoters, enhancers, transcribed gene bodies and two kinds of silenced chromatin.
+These are measured in bulk: an assay pools the cells of one sample and reports, per position, how enriched the
+property is relative to a control (the \emph{fold change}, FC). For cell type $c$ this gives a track
+$y_{c,k}\in\mathbb{R}_{\ge0}^{L}$ for each assay $k$. ENCODE \citep{ENCODE20} provides these tracks for the cell lines we use, which
+are also profiled by Fiber-seq. All cell types share one genome, so every difference between their tracks comes
+from cell-specific factors, which the fibers measure and the reference does not.
+
+\textbf{Observation model.} We think of each molecule $f$ as carrying an unobserved per-position value
+$u_{f,k}(x)\ge0$, its contribution to assay $k$ at position $x$, in FC units. A bulk track is then the average of
+these values over the molecules covering $x$:
+\begin{equation}
+y_{c,k}(x)\;=\;\mathbb{E}_{f\sim P_c}\big[\,u_{f,k}(x)\;\big|\;f \text{ covers } x\,\big],
+\label{eq:obs}
+\end{equation}
+where $P_c$ is the population of molecules of cell type $c$. This rests on three assumptions:
+\begin{itemize}
+  \item[(A1)] a molecule's accessibility, nucleosome and methylation pattern, together with its sequence, carry
+    information about its other chromatin properties;
+  \item[(A2)] a fold-change track is linear in the fraction of molecules that carry the property, up to a scale
+    per experiment;
+  \item[(A3)] the Fiber-seq and ENCODE samples of a cell line describe the same population.
+\end{itemize}
+The reads of a window are a small sample of $P_c$, while the label averages over the whole population, so the label
+is not an exact function of the reads the model sees.
+
+\textbf{Task.} We learn a function $g_\theta$ that maps one read and the reference to $K$ per-position values,
+$z_f=g_\theta(X_{\cdot,\cdot,f},S)\in\mathbb{R}_{\ge0}^{K\times L}$, such that $z_{f,k}(x)\approx u_{f,k}(x)$.
+Reads are processed independently: no information passes between
+the reads of a window. The stacked output $Z\in\mathbb{R}^{K\times L\times N}$ is the deliverable, an imputation of
+every assay on every molecule. Training only ever compares an aggregate of $Z$ over the reads of a window with a
+bulk label (Section~\ref{sec:method}). The model must generalize to positions it never saw in training (held-out
+chromosomes) and to cell types whose tracks were never used. We describe everything in fold-change units here;
+in practice the model's outputs, the tracks and the loss are in $\operatorname{asinh}$ units, which compress the
+range of strong peaks, and Appendix~\ref{app:units} gives the exact equations.
+
+\textbf{Two supervision settings.} In the \emph{own-track} setting, a window's reads all come from one cell type
+$c$ and its label is $y_c$; this is the usual setting of bulk imputation, and it needs a separate track for every
+cell type. In the \emph{mixture} setting, which mirrors a mixed sample, a window pools the reads of two cell types
+$A$ and $B$ at a fixed share, and its label is the bulk track that this mixture would have. Under (A2) the fold
+changes of the two populations mix linearly, weighted by the share of each cell type among the reads covering each
+position:
+\begin{equation}
+y_{\mathrm{mix},k}(x)=q_A(x)\,y_{A,k}(x)+q_B(x)\,y_{B,k}(x),
+\label{eq:mix}
+\end{equation}
+where $q_c(x)$ is the fraction of the reads covering $x$ that come from cell type $c$. We use equal shares: each
+window holds the same number of reads from each cell type (at most 50 each), so $q_A(x)\approx q_B(x)\approx\frac12$.
+The model never sees $y_A$ or $y_B$, nor which read comes from which cell type. Two caveats separate this setting from a real mixed sample. The label is
+built from two separate ENCODE experiments rather than measured on the mixture, and the shares are known and the
+same in every window, whereas a real sample has one composition that is not known.
+
+\textbf{The trivial solution.} A model can fit every label without using any molecule-specific information, by
+predicting the label itself on every read:
+\begin{equation}
+H_0:\quad z_{f,k}(x)=y_k(x)\quad\text{for every read } f \text{ of the window},
+\label{eq:null}
+\end{equation}
+where $y_k$ is the window's label: the read's own cell type's track in the own-track setting, or the mixture track
+in the mixture setting. Under $H_0$ the aggregate prediction is perfect, but the per-molecule outputs carry no
+information beyond the label. Nothing in the loss rules this solution out, in either setting. What stands against it
+is generalization: on a held-out chromosome the model does not know the bulk track and must estimate it from the
+reads, and each read carries information mostly about itself. Whether a trained model does more than paint the bulk
+on every read is therefore an empirical question. Bulk accuracy is necessary but cannot answer it, so we test the
+hypothesis $H$, that the per-molecule outputs carry information specific to each molecule, with readouts whose value
+under $H_0$ is known (Section~\ref{sec:design}). In the mixture setting this matters twice: if SMIF-mix followed
+$H_0$, it would give the molecules of both cell types the same mixture track, and their own tracks could not be
+recovered.
+
+\begin{table}[t]
+\caption{The data for one window of $L=5{,}000$ positions ($x$ the position, $N\le100$ reads, $C=4$ input channels,
+$K=8$ assays).}
+\label{tab:data}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Object & Shape & Values & Role \\
+\midrule
+Reference $S$ & $4\times L$ & one-hot & input, all cell types \\
+Reads $X$ & $C\times L\times N$ & $\{-1,0,1\}$ & input, per molecule \\
+Coverage $M$ & $L\times N$ & $\{0,1\}$ & reads covering $x$ \\
+Output $Z$ & $K\times L\times N$ & FC $\ge0$ & per-molecule output \\
+Aggregate $\hat Y$ & $K\times L$ & FC $\ge0$ & aggregate of $Z$ \\
+Label $Y$ & $K\times L$ & FC $\ge0$ & bulk track (own or mixture) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 %% ================================================================================================================
 \section{Method}
@@ -340,6 +447,39 @@ of a mixed sample, and comes with an evaluation design for a setting in which no
 \section{Biology background}
 \label{app:bio}
 \todo{Assays and what each mark means (old draft appendix A).}
+
+\section{Fold-change and asinh units}
+\label{app:units}
+%% Code: models.py (aggregate, MAX_FIBER_ASINH), data_utils.py (mixed target), metrics/metrics.py (MIN_COVERAGE).
+The main text describes the tracks, the model's outputs and the mixture in fold-change (FC) units. Fold changes span
+a wide range: most positions are near 0, while strong CTCF peaks reach about 40. The model therefore works in
+$\operatorname{asinh}$ units, which are linear near 0 and logarithmic for large values. We write
+$t=\operatorname{asinh}y$ for a track and $z'_{f}=\operatorname{asinh}z_f$ for a read's output; the network
+produces $z'_f$ directly, with a softplus so that it is non-negative.
+
+\textbf{Aggregation.} The reads' outputs are averaged in FC units and mapped back:
+\begin{equation}
+\hat t_k(x)=\operatorname{asinh}\Big(\frac{1}{|F_x|}\sum_{f\in F_x}\sinh z'_{f,k}(x)\Big),
+\label{eq:agg-exact}
+\end{equation}
+where $F_x$ is the set of reads whose span covers $x$. If all reads agree, $\hat t_k(x)=z'_{f,k}(x)$. For numerical
+stability, $z'$ is clipped at 15 before the $\sinh$; real targets stay below about 8.
+
+\textbf{Mixture label.} Equation~\ref{eq:mix} in $\operatorname{asinh}$ units reads
+\begin{equation}
+t_{\mathrm{mix},k}(x)=\operatorname{asinh}\big(q_A(x)\sinh t_{A,k}(x)+q_B(x)\sinh t_{B,k}(x)\big).
+\label{eq:mix-exact}
+\end{equation}
+An assay enters the mixture label only if both cell types have a track for it.
+
+\textbf{Loss.} The loss is the squared error between the aggregate and the label in $\operatorname{asinh}$ units,
+\begin{equation}
+\mathcal{L}=\frac{\sum_{k,x} w_k(x)\,\big(\hat t_k(x)-t_k(x)\big)^2}{\sum_{k,x} w_k(x)},
+\qquad w_k(x)=a_k\,\mathbf{1}\big[|F_x|\ge5\big],
+\label{eq:loss-exact}
+\end{equation}
+where $a_k\in\{0,1\}$ says whether the label has assay $k$; positions covered by fewer than 5 reads are not scored,
+since their average is dominated by single reads.
 
 \section{Data and training details}
 \label{app:data}
