@@ -585,18 +585,109 @@ Section~\ref{sec:res-molecule}.
 
 \subsection{Per molecule: are the predictions right?}
 \label{sec:res-molecule}
-%% Open with what "right" can mean without per-molecule labels (known H0 values; direction, not level).
-%% - Controls: random split 0.498 / 0.501; shuffle: AUC 0.595 -> 0.488, differential r 0.258 -> 0.000, own-track r
-%%   -> 0.06 (the fibers drive the output).
-%% - Fiber-origin AUC 0.598 (SMIF-mix), 0.602 (SMIF-own); between cell types only.
-%% - Biology tests, all models side by side (Nov_29_sealed.md §5-7, §10; Nov_30.md):
-%%   CTCF footprint H1: SMIF-mix +1.05 / +1.08, every seed; Features+MLP none; Rules by construction;
-%%   X inactivation: active marks 9/9 for every model; H3K27me3 on the Xi right only for sealed-trained networks;
-%%   CpG flips: every trained model; Rules none; poised: Features+MLP 4x the networks' contrast (bigger != better).
-%% - Example figures: plots/26_nov_30/ (CTCF one locus, XI loci, bulk deconvolved into molecules).
-%% - Mark specificity: \todo{pending analysis (TODO.md); its outcome sets how strongly this section is worded.}
-%% Close with: the network is the only model both accurate on bulk and passing every test.
-\todo{Per-molecule results, test x model table/figure, example figures.}
+%% Sources: Nov_29_sealed.md §3-7, §10; Nov_30.md §1-4; plots/sealed/log_molecules.txt (CpG flips, poised M2),
+%% plots/sealed/ctcf/ctcf_P6.tsv. Effects are medians over sites / genes of the seed-mean difference.
+There are no per-molecule labels, so no readout can say how close a single prediction is to the truth. What we can
+check is direction: whether predictions differ between molecules where they should, and in the way known biology
+says. For each readout we know the value $H_0$ would give (Table~\ref{tab:readouts}), so a departure from it in the
+expected direction is evidence of per-molecule information. Table~\ref{tab:molecule} gives every model side by side.
+
+\textbf{The predictions come from the reads.} Both controls behave as they should (Appendix~\ref{app:controls}).
+Between two random halves of one library, SMIF-mix's fiber-origin AUC is 0.498 in HCT116 and 0.501 in MCF-7, at
+chance. When each window's reads are replaced by reads from another window, the AUC falls from 0.595 to 0.488, the
+differential $r$ from 0.258 to 0.000, and even the own-track $r$ from 0.61 and 0.55 to 0.06 and 0.07. The reference
+sequence alone carries almost nothing: SMIF-mix's output is driven by the reads.
+
+\textbf{Between cell types.} SMIF-own separates the two cell types' molecules (fiber-origin AUC 0.602), and SMIF-mix
+nearly as well (0.598); the difference is not clear. SMIF-mix's sign accuracy is clearly lower (0.701 against 0.719),
+while the differential $r$ is not clearly different. This cost is smaller than on the development pairs, where SMIF-own
+was clearly ahead on both sign accuracy and differential $r$ (Appendix~\ref{app:dev}). The simpler models separate the
+molecules less well: AUC 0.582 for Features+MLP and 0.543 for Rules, with differential $r$ 0.20 and 0.13; Features+MLP
+equals SMIF-mix on sign accuracy. The pretrained model is close behind SMIF-mix (AUC 0.590). A higher AUC is not by
+itself a better model: the true value is unknown and below 1, and pushing every read toward its cell type's mean would
+raise it (Appendix~\ref{app:metrics}). The tests within a cell type below check the variation that the AUC cannot.
+
+\begin{table*}[t]
+\caption{Per-molecule readouts of the final evaluation (chr19), as HCT116 / MCF-7 where a readout is per cell type.
+Effects are medians over sites (or genes) of the difference between two groups of reads, averaged over seeds, in
+asinh units. CTCF footprint: predicted CTCF on footprinted minus open reads at bound CTCF sites. X inactivation: number
+of the 15 mark $\times$ cell-line cases (5 marks, 3 unseen cell lines) with the expected sign and $p<0.01$. CpG flip:
+change in predicted CTCF when the CpGs around a bound motif are methylated in the input. Poised: predicted H3K4me3 on
+open minus closed reads at poised tiles. Polycomb: predicted H3K27me3 on methylated minus unmethylated closed reads at
+Polycomb tiles. Expected signs: $+$, 15, $-$, $+$, $-$. $^\dagger$: the test fails.}
+\label{tab:molecule}
+\small
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Between cell types} & \multicolumn{4}{c}{Within a cell type} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-8}
+Model & AUC & Sign acc. & Diff.\ $r$ & CTCF footprint & X inact. & CpG flip & Poised / Polycomb \\
+\midrule
+SMIF-mix & 0.598 & 0.701 & 0.263 & $+1.04$ / $+1.08$ & 15 & $-0.14$ / $-0.14$ & $+0.29$ / $+0.37$, $-0.21$ / $-0.19$ \\
+SMIF-own & 0.602 & 0.719 & 0.270 & $+0.93$ / $+0.98$ & 15 & $-0.17$ / $-0.17$ & $+0.34$ / $+0.43$, $-0.20$ / $-0.19$ \\
+Pretrained & 0.590 & 0.671 & 0.257 & $+0.63$ / $+0.74$ & 12 & $-0.74$ / $-0.75$ & $+0.41$ / $+0.53$, $-0.10$ / $-0.14$ \\
+Rules & 0.543 & 0.527 & 0.129 & $+2.11$ / $+2.20$ & 11 & $0^\dagger$ / $0^\dagger$ & $+0.70$ / $+0.79$, $0^\dagger$ / $0^\dagger$ \\
+Features+MLP & 0.582 & 0.702 & 0.202 & $-0.13^\dagger$ / $-0.15^\dagger$ & 13 & $-0.19$ / $-0.19$ & $+1.42$ / $+1.54$,
+  $-0.27$ / $-0.27$ \\
+SMIF+features & 0.596 & 0.707 & 0.258 & $+0.90$ / $+0.94$ & 15 & $-0.12$ / $-0.12$ & $+0.55$ / $+0.60$, $-0.27$ / $-0.23$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{CTCF footprints.} CTCF binds its motif and shields it from the methyltransferase, so at a bound site a read
+whose motif is protected (a footprint) should carry CTCF, and a read where the motif is accessible but unprotected
+(open) should carry less. At the CTCF sites bound in each cell type, SMIF-mix gives footprinted reads more predicted
+CTCF than open reads at the same site: a median of $+1.04$ over 609 sites in HCT116 and $+1.08$ over 529 sites in MCF-7
+($p<10^{-84}$), in every seed (Figure~\ref{fig:molecules}a). SMIF-own ($+0.93$ / $+0.98$) and the pretrained model
+($+0.63$ / $+0.74$) show the same effect. Features+MLP has none: its effect has the wrong sign in every seed, although
+a footprint summary is among its inputs. Rules show the largest effect, by construction, since one of their rules
+raises CTCF on a footprinted motif.
+
+\textbf{X inactivation.} In a female cell one X copy is silenced. At a silenced promoter with a CpG island, the
+inactive copy is methylated and closed, and the active copy carries active marks. We split the reads of three female
+cell lines that no model has seen by haplotype, call which copy is inactive in each phased block from the methylation
+of the other silenced promoters (Appendix~\ref{app:xi}), and compare the two copies' predictions gene by gene. SMIF-mix
+predicts more H3K4me3 on the active copy, by a median of $+2.77$, $+1.45$ and $+2.40$ in HG008, GM25455 and HEK293T,
+and more ATAC and H3K27ac (Figure~\ref{fig:molecules}b); every model in Table~\ref{tab:molecule} passes these three active marks in all three
+cell lines. The repressive mark separates the models. SMIF-mix and SMIF-own predict more H3K27me3 on the inactive copy in all
+three cell lines, as expected, and Features+MLP in two; the pretrained model and the SMIF-mix models trained on the
+development pairs predict it on the active copy in two or three of them. This error therefore depends on the cells a model was trained on, not
+on its supervision.
+
+\textbf{CpG flips.} Methylated CpGs at a CTCF motif block CTCF binding and go with inactive chromatin. We test this by
+editing reads: on accessible reads at bound CTCF sites, we methylate (or demethylate) every CpG within 100\,bp of the
+motif in the input and record the change in the predictions. Methylating lowers SMIF-mix's predicted CTCF, ATAC and
+H3K4me3 ($-0.14$, $-0.40$ and $-0.11$ in HCT116) and demethylating raises them, with $p<0.01$ in every seed and cell
+type. The same edits 1\,kb away change its predictions by at most 0.011. Every trained model responds in the same
+direction; Rules have no rule on CpG methylation and do not respond.
+
+\textbf{Poised and Polycomb regions.} At poised tiles, marked by both H3K4me3 and H3K27me3 in bulk, open reads should
+carry the H3K4me3. SMIF-mix predicts more H3K4me3 on open than on closed reads ($+0.29$ in HCT116, $+0.37$ in MCF-7),
+on few tiles (14 and 39); in HCT116 not every seed reaches $p<0.01$. At Polycomb tiles, methylated closed reads get less
+predicted H3K27me3 than unmethylated ones ($-0.21$ / $-0.19$, $p<0.001$), matching the known antagonism between DNA
+methylation and Polycomb marks. Features+MLP's poised contrast is four to five times SMIF-mix's, but it is not specific: at
+tiles with neither mark it still gives open reads $+1.01$ more H3K4me3 in HCT116, where SMIF-mix gives $+0.01$. It
+raises H3K4me3 on every open read, while SMIF-mix does so only where the bulk says the mark is.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{../../plots/26_nov_30/ctcf_molecules.pdf}\hfill
+\includegraphics[width=0.36\textwidth]{../../plots/26_nov_30/xi_molecules.pdf}
+%% Draft panels from plots_code/26_nov_30/ (ctcf_figure.py, xi_figure.py); titles use internal names (R1a-S).
+%% Redraw into reports/figures/paper_figs/ with plots_code/paper_figs/style.py before submission.
+\caption{\todo{redraw in the paper style.} SMIF-mix's predictions follow each read, at the same locus. \textbf{(a)}
+Predicted CTCF over the motif per read at bound CTCF sites (top HCT116, bottom MCF-7): one site, every read at every
+bound site by its state at the motif, and per site the footprinted minus open reads. \textbf{(b)} Predicted H3K4me3 per
+read at 659 silenced X promoters in three unseen cell lines, active against inactive copy, and per gene the
+difference. Means over three seeds.}
+\label{fig:molecules}
+\end{figure*}
+
+In short, SMIF-mix passes every test, and as well as SMIF-own. The simpler models pass the tests whose answer follows
+from accessibility or methylation alone, such as the active marks on the inactive X, but fail the others: Features+MLP
+has no footprint effect and puts H3K4me3 on open reads everywhere, and Rules respond only where a rule was written.
+Among the models compared, only the networks trained on the sample are both accurate on bulk and pass every
+per-molecule test.
 
 \subsection{The sealed test}
 \label{sec:res-sealed}
