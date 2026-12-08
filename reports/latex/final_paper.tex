@@ -549,8 +549,8 @@ Appendix~\ref{app:metrics} gives the formula for the standard error.
 Table~\ref{tab:bulk} gives the bulk readouts of the final evaluation, as means over the eight assays and over seeds.
 
 \textbf{SMIF-own.} Trained on each cell type's own tracks, SMIF reaches an own-track correlation of 0.61 in HCT116
-and 0.55 in MCF-7, which is 0.71 and 0.67 of the replicate ceiling. Accuracy differs between assays (Figure~\ref{fig:bulk}). It is highest for
-H3K4me3 and ATAC ($r\approx0.8$ in both cell types) and lowest for H3K36me3 and, in MCF-7, CTCF ($r\approx0.33$).
+and 0.55 in MCF-7, which is 0.71 and 0.67 of the replicate ceiling. Accuracy differs between assays
+(Figure~\ref{fig:bulk}). It is highest for H3K4me3 and ATAC ($r\approx0.8$ in both cell types) and lowest for H3K36me3 and, in MCF-7, CTCF ($r\approx0.33$).
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{../figures/paper_figs/fig2_bulk.pdf}
@@ -565,8 +565,9 @@ every assay; Rules come level only on H3K36me3, which follows gene bodies.}
 
 \textbf{SMIF-mix matches it.} SMIF-mix never sees a cell type's own track, only the mixture track. Its own-track
 accuracy therefore tests how well it splits the mixture into the two cell types. It is the same as SMIF-own's: own-track
-$r$ 0.611 and 0.551 (SMIF-own 0.611 and 0.553), and mixture $r$ 0.647 (0.646); no difference is clear (Section~\ref{sec:stats}). Most of a track's
-signal is shared by the two cell types, so a high own-track $r$ could come from the shared part alone. The
+$r$ 0.611 and 0.551 (SMIF-own 0.611 and 0.553), and mixture $r$ 0.647 (0.646); no difference is clear
+(Section~\ref{sec:stats}). Most of a track's signal is shared by the two cell types, so a high own-track $r$ could
+come from the shared part alone. The
 cell-specific part is there too: given the mixture track, SMIF-mix's predictions still correlate with each cell type's
 own track (partial $r$ 0.17 in HCT116, 0.09 in MCF-7). The one clear gap is the MSE in MCF-7 (0.234 against 0.219).
 SMIF-own is fitted to these exact tracks and gets their scale right; a mixture fixes only the average of the two cell
@@ -623,7 +624,7 @@ check is direction: whether predictions differ between molecules where they shou
 says. For each readout we know the value $H_0$ would give (Table~\ref{tab:readouts}), so a departure from it in the
 expected direction is evidence of per-molecule information. Table~\ref{tab:molecule} gives every model side by side.
 
-\textbf{Library control.} First a minor point but neccessary check. Both controls behave as they should (Appendix~\ref{app:controls}).
+\textbf{Controls.} First, a necessary check: both controls behave as they should (Appendix~\ref{app:controls}).
 Between two random halves of one library, SMIF-mix's fiber-origin AUC is 0.498 in HCT116 and 0.501 in MCF-7, at
 chance. When each window's reads are replaced by reads from another window, the AUC falls from 0.595 to 0.488, the
 differential $r$ from 0.258 to 0.000, and even the own-track $r$ from 0.61 and 0.55 to 0.06 and 0.07. The reference
@@ -677,9 +678,9 @@ value $H_0$ would give every read. \textbf{(b)} Footprinted minus open reads' me
 of both cell types. \textbf{(c)} Predicted H3K4me3 on the reads of the active and the inactive X copy at 659 silenced
 promoters in three female cell lines that no model has seen (white bar: interquartile range; dot: median).
 \textbf{(d)} The same per gene, active minus inactive copy. \textbf{(e)} Every model's median effect in four tests,
-per cell type (CTCF footprint, CpG flip) or unseen cell line (X inactivation). Filled markers pass (Section~\ref{sec:stats}),
-for the CTCF footprint and the CpG flip in every seed. The shaded side of 0 is the expected one,
-and 0 is the value of $H_0$.}
+per cell type (CTCF footprint, CpG flip) or unseen cell line (X inactivation). Filled markers pass
+(Section~\ref{sec:stats}), for the CTCF footprint and the CpG flip in every seed. The shaded side of 0 is the expected
+one, and 0 is the value of $H_0$.}
 \label{fig:molecules}
 \end{figure*}
 
@@ -687,8 +688,8 @@ and 0 is the value of $H_0$.}
 whose motif is protected (a footprint) should carry CTCF, and a read where the motif is accessible but unprotected
 (open) should carry less. At the CTCF sites bound in each cell type, SMIF-mix gives footprinted reads more predicted
 CTCF than open reads at the same site: a median of $+1.04$ over 609 sites in HCT116 and $+1.08$ over 529 sites in MCF-7
-($p<10^{-84}$). The test passes in every seed (Section~\ref{sec:stats}; Figure~\ref{fig:molecules}a,b). SMIF-own ($+0.93$ / $+0.98$) and the pretrained model
-($+0.63$ / $+0.74$) show the same effect. Features+MLP has none: its effect has the wrong sign in every seed, although
+($p<10^{-84}$). The test passes in every seed (Section~\ref{sec:stats}; Figure~\ref{fig:molecules}a,b). SMIF-own
+($+0.93$ / $+0.98$) and the pretrained model ($+0.63$ / $+0.74$) show the same effect. Features+MLP has none: its effect has the wrong sign in every seed, although
 a footprint summary is among its inputs. Rules show the largest effect, by construction, since one of their rules
 raises CTCF on a footprinted motif.
 
@@ -697,29 +698,31 @@ inactive copy is methylated and closed, and the active copy carries active marks
 cell lines that no model has seen by haplotype, call which copy is inactive in each phased block from the methylation
 of the other silenced promoters (Appendix~\ref{app:xi}), and compare the two copies' predictions gene by gene. SMIF-mix
 predicts more H3K4me3 on the active copy, by a median of $+2.77$, $+1.45$ and $+2.40$ in HG008, GM25455 and HEK293T,
-and more ATAC and H3K27ac (Figure~\ref{fig:molecules}c,d); every model in Table~\ref{tab:molecule} passes these three active marks in all three
-cell lines. The repressive mark separates the models (Figure~\ref{fig:molecules}e). SMIF-mix and SMIF-own predict more H3K27me3 on the inactive copy in all
-three cell lines, as expected, and Features+MLP in two; the pretrained model and the SMIF-mix models trained on the
-development pairs predict it on the active copy in two or three of them. This error therefore depends on the cells a model was trained on, not
-on its supervision.
+and more ATAC and H3K27ac (Figure~\ref{fig:molecules}c,d); every model in Table~\ref{tab:molecule} passes these
+three active marks in all three cell lines. The repressive mark H3K27me3 separates the models
+(Figure~\ref{fig:molecules}e). SMIF-mix and SMIF-own predict more H3K27me3 on the inactive copy in all three cell
+lines, as expected, and Features+MLP in two; the pretrained model and the SMIF-mix models trained on the development
+pairs predict it on the active copy in two or three of them. This error therefore depends on the cells a model was
+trained on, not on its supervision.
 
 \textbf{CpG flips.} Methylated CpGs at a CTCF motif block CTCF binding and go with inactive chromatin. We test this by
 editing reads: on accessible reads at bound CTCF sites, we methylate (or demethylate) every CpG within 100\,bp of the
 motif in the input and record the change in the predictions. Methylating lowers SMIF-mix's predicted CTCF, ATAC and
 H3K4me3 ($-0.14$, $-0.40$ and $-0.11$ in HCT116) and demethylating raises them, with $p<0.01$ in every seed and cell
 type. The same edits 1\,kb away change its predictions by at most 0.011. Every trained model responds in the same
-direction; Rules have no rule on CpG methylation and do not respond.
+direction; the Rules' CTCF and ATAC rules do not use CpG methylation, so their predicted CTCF does not respond.
 
 \textbf{Poised and Polycomb regions.} At poised tiles, marked by both H3K4me3 and H3K27me3 in bulk, open reads should
 carry the H3K4me3. SMIF-mix predicts more H3K4me3 on open than on closed reads ($+0.29$ in HCT116, $+0.37$ in MCF-7),
 on few tiles (14 and 39); in HCT116 not every seed reaches $p<0.01$. At Polycomb tiles, methylated closed reads get less
 predicted H3K27me3 than unmethylated ones ($-0.21$ / $-0.19$, $p<0.001$), matching the known antagonism between DNA
-methylation and Polycomb marks. Features+MLP's poised contrast is four to five times SMIF-mix's, but it is not specific: at
-tiles with neither mark it still gives open reads $+1.01$ more H3K4me3 in HCT116, where SMIF-mix gives $+0.01$. It
-raises H3K4me3 on every open read, while SMIF-mix does so only where the bulk says the mark is.
+methylation and Polycomb marks. Features+MLP's poised contrast is four to five times SMIF-mix's, but it is not
+specific: at tiles with neither mark it still gives open reads $+1.01$ more H3K4me3 in HCT116, where SMIF-mix gives
+$+0.01$. It raises H3K4me3 on every open read, while SMIF-mix does so only where the bulk says the mark is.
 
-In short, SMIF-mix passes every test, and as well as SMIF-own (Figure~\ref{fig:molecules}e). The simpler models pass the tests whose answer follows
-from accessibility or methylation alone, such as the active marks on the inactive X, but fail the others: Features+MLP
+In short, SMIF-mix passes every test, as SMIF-own does (Figure~\ref{fig:molecules}e). The simpler models pass the
+tests whose answer follows from accessibility or methylation alone, such as the active marks on the active X copy, but
+fail the others: Features+MLP
 has no footprint effect and puts H3K4me3 on open reads everywhere, and Rules respond only where a rule was written.
 Among the models compared, only the networks trained on the sample are both accurate on bulk and pass every
 per-molecule test.
