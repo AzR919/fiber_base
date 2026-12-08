@@ -136,22 +136,46 @@ def mixture_track(d):
     return np.arcsinh(0.5 * np.sinh(d["bulk"][CELLS[0]][ASSAY]) + 0.5 * np.sinh(d["bulk"][CELLS[1]][ASSAY]))
 
 
-def states_legend(ax, x, y, dy=0.105, h=0.06):
-    """Legend of what Fiber-seq measures on a molecule, in the glyphs draw_fiber uses."""
-    items = [("nucleosome", "nuc"), ("accessible patch", "MSP"), ("m6A (accessible base)", "m6A"),
-             ("methylated CpG", "CpG")]
-    for i, (name, key) in enumerate(items):
-        yy = y - i * dy
-        if key == "nuc":
-            ax.add_patch(FancyBboxPatch((x, yy - h / 2), 0.11, h, boxstyle=f"round,pad=0,rounding_size={h * 0.45}",
-                                        fc=S.FEATURE["nuc"], ec="none"))
-        elif key == "MSP":
-            ax.add_patch(Rectangle((x, yy - h * 0.32), 0.11, h * 0.64, color=S.FEATURE["MSP"], lw=0))
-        elif key == "m6A":
-            ax.vlines(x + np.linspace(0.01, 0.10, 5), yy - h * 0.45, yy + h * 0.45, color=S.FEATURE["m6A"], lw=0.35)
-        else:
-            ax.scatter(x + np.linspace(0.02, 0.09, 3), [yy] * 3, s=2.0, color=S.FEATURE["CpG"], lw=0)
-        ax.text(x + 0.15, yy, name, va="center", fontsize=S.FS_SMALL)
+STATE_ITEMS = [("nucleosome", "nuc"), ("accessible patch", "MSP"), ("m6A (accessible base)", "m6A"),
+               ("methylated CpG", "CpG")]
+
+
+def state_glyph(ax, key, x, yy, h=0.06, gw=0.11):
+    """One of draw_fiber's glyphs, gw wide, centred on height yy (axes in inches)."""
+    if key == "nuc":
+        ax.add_patch(FancyBboxPatch((x, yy - h / 2), gw, h, boxstyle=f"round,pad=0,rounding_size={h * 0.45}",
+                                    fc=S.FEATURE["nuc"], ec="none"))
+    elif key == "MSP":
+        ax.add_patch(Rectangle((x, yy - h * 0.32), gw, h * 0.64, color=S.FEATURE["MSP"], lw=0))
+    elif key == "m6A":
+        ax.vlines(x + np.linspace(0.01, gw - 0.01, 5), yy - h * 0.45, yy + h * 0.45, color=S.FEATURE["m6A"], lw=0.35)
+    else:
+        ax.scatter(x + np.linspace(0.02, gw - 0.02, 3), [yy] * 3, s=2.0, color=S.FEATURE["CpG"], lw=0)
+
+
+def states_legend(ax, x, y, keys, dy=0.105):
+    """Vertical legend of what Fiber-seq measures on a molecule, in the glyphs draw_fiber uses."""
+    for i, (name, key) in enumerate([it for it in STATE_ITEMS if it[1] in keys]):
+        state_glyph(ax, key, x, y - i * dy)
+        ax.text(x + 0.15, y - i * dy, name, va="center", fontsize=S.FS_SMALL)
+
+
+def states_legend_row(fig, x, y, w, h=0.12, gap=0.14):
+    """The same legend in one row, right-aligned in an axes at (x, y) inches, w inches wide."""
+    ax = ax_in(fig, x, y, w, h)
+    blank(ax, (0, w), (0, h))
+    r = fig.canvas.get_renderer()
+    items = [("m6A" if k == "m6A" else n, k) for n, k in STATE_ITEMS]
+    widths = []
+    for name, key in items:
+        tx = ax.text(0, 0, name, fontsize=S.FS_SMALL)
+        widths.append(0.15 + tx.get_window_extent(r).width / fig.dpi)
+        tx.remove()
+    xx = w - sum(widths) - gap * (len(items) - 1)
+    for (name, key), wd in zip(items, widths):
+        state_glyph(ax, key, xx, h / 2)
+        ax.text(xx + 0.15, h / 2, name, va="center", fontsize=S.FS_SMALL)
+        xx += wd + gap
 
 
 def panel_a(fig, d):
@@ -170,7 +194,7 @@ def panel_a(fig, d):
     for i, c in enumerate(CELLS):
         ax.add_patch(Circle((0.13 + 0.42 * i, 0.6), 0.033, fc=S.CELL[c], ec="none", alpha=0.9))
         ax.text(0.19 + 0.42 * i, 0.6, S.CELL_NAME[c], va="center", fontsize=S.FS_SMALL)
-    states_legend(ax, 0.1, 0.4)
+    states_legend(ax, 0.1, 0.4, {"nuc", "MSP"})      # the glyphs used in a and b; all four in c
 
     # Fiber-seq: real molecules of both cells, drawn without their cell of origin
     fx0, fw = 1.07, 1.5
@@ -256,22 +280,28 @@ def panel_b(fig, d):
     arrow(ax, (rx0 + rw + 0.02, 0.4), (nx - 0.02, ys[-1] - 0.1), connectionstyle="arc3,rad=0.2", color="0.55",
           lw=0.5)
 
-    # per-read outputs: 8 assays x positions, one small heatmap per read
-    ox, ow, oh = 2.14, 0.66, 0.27
-    assays = ["atac", "ctcf", "h3k4me3", "h3k27ac", "h3k4me1", "h3k36me3", "h3k27me3", "h3k9me3"]
+    # per-read outputs: H3K4me3 drawn as a track; the cards stacked behind it are the other 7 assays
+    ox, ow, oh = 2.14, 0.62, 0.25
+    card, ncard = 0.028, 2                              # offset of each card behind, and how many
     ax.text(ox + ow / 2, hy, "Per-read output", ha="center", va="bottom", fontsize=S.FS)
-    cmap = plt.get_cmap(S.HEAT_CMAP)
+    ax.text(ox + ow / 2, hy - 0.03, "H3K4me3 shown", ha="center", va="top", fontsize=S.FS_SMALL, color="0.4")
+    top = max(np.percentile(d[c]["pred"][ASSAY], 99.5) for c in CELLS)
+    xs = np.linspace(ox + 0.02, ox + ow - 0.02, crop1 - crop0)
     for (c, f), y in zip(reads, ys):
         arrow(ax, (nx + nw + 0.04, y), (ox - 0.04, y))
-        img = np.stack([d[c]["pred"][k][f, crop0:crop1] / max(np.percentile(d[c]["pred"][k], 99.5), 1e-6)
-                        for k in assays])
-        img = np.where(d[c]["mask"][f, crop0:crop1][None, :], img, 0)
-        ax.imshow(np.clip(img, 0, 1), aspect="auto", cmap=cmap, vmin=0, vmax=1, interpolation="nearest",
-                  extent=(ox, ox + ow, y - oh / 2, y + oh / 2), zorder=2)
-        ax.add_patch(Rectangle((ox, y - oh / 2), ow, oh, fill=False, ec="0.3", lw=0.4, zorder=3))
+        for k in range(ncard, 0, -1):
+            ax.add_patch(Rectangle((ox + k * card, y - oh / 2 + k * card), ow, oh, fc="white", ec="0.65", lw=0.4,
+                                   zorder=1 + (ncard - k) * 0.1))
+        ax.add_patch(Rectangle((ox, y - oh / 2), ow, oh, fc="white", ec="0.3", lw=0.5, zorder=2))
+        v = np.clip(d[c]["pred"][ASSAY][f, crop0:crop1] / top, 0, 1)
+        v = np.where(d[c]["mask"][f, crop0:crop1], v, np.nan)
+        y0, yh = y - oh / 2 + 0.025, oh - 0.05
+        ax.fill_between(xs, y0, y0 + yh * np.nan_to_num(v), where=np.isfinite(v), color=S.PRED, alpha=0.25, lw=0,
+                        zorder=3)
+        ax.plot(xs, y0 + yh * v, color=S.PRED, lw=0.6, zorder=3)
     vdots(ax, ox + ow / 2, 0.66)
-    ax.text(ox + ow / 2, 0.52, "8 assays per read:\nATAC, CTCF and\n6 histone marks", ha="center", va="top",
-            fontsize=S.FS_SMALL, color="0.4")
+    ax.text(ox + ow / 2 + card, 0.52, "+ 7 more assays per read\n(ATAC, CTCF and 5 histone\nmarks), predicted together",
+            ha="center", va="top", fontsize=S.FS_SMALL, color="0.4")
 
     # average over reads, compared with the bulk label
     gx, gy, gr = 3.2, 1.25, 0.1
@@ -279,8 +309,9 @@ def panel_b(fig, d):
     ax.add_patch(Circle((gx, gy), gr, fc="white", ec="0.3", lw=0.6))
     ax.text(gx, gy, "avg", ha="center", va="center", fontsize=S.FS_SMALL)
     for y in ys:
-        v = np.array([gx - (ox + ow + 0.04), gy - y]); v /= np.hypot(*v)
-        arrow(ax, (ox + ow + 0.04, y), (gx - v[0] * (gr + 0.02), gy - v[1] * (gr + 0.02)), color="0.45", lw=0.5)
+        ex0 = ox + ow + ncard * card + 0.03
+        v = np.array([gx - ex0, gy - y]); v /= np.hypot(*v)
+        arrow(ax, (ex0, y), (gx - v[0] * (gr + 0.02), gy - v[1] * (gr + 0.02)), color="0.45", lw=0.5)
     ax.text(gx, hy - 0.03, "over reads,\nin fold change", ha="center", va="top", fontsize=S.FS_SMALL,
             color="0.4")
     # loss
@@ -398,7 +429,8 @@ def panel_c(fig, d, version):
 
     # c3: example fibers: what was measured, and what SMIF predicts on that one molecule
     ex_x, ex_w = 4.15, 2.85
-    y_top, row_h = 2.17, 0.62
+    y_top, row_h = 2.13, 0.61
+    states_legend_row(fig, ex_x, 2.155, ex_w)      # the example fibers are the first with m6A and CpG drawn
     for i, (c, where) in enumerate(v["examples"]):
         f = pick(d[c], where)
         yb = y_top - (i + 1) * row_h
