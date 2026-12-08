@@ -249,8 +249,8 @@ ATAC-seq, binding of the protein CTCF, and six histone marks (H3K4me3, H3K27ac, 
 H3K9me3), which mark active promoters, enhancers, transcribed gene bodies and two kinds of silenced chromatin.
 These are measured in bulk: an assay pools the cells of one sample and reports, per position, how enriched the
 property is relative to a control (the \emph{fold change}, FC). For cell type $c$ this gives a track
-$y_{c,k}\in\mathbb{R}_{\ge0}^{L}$ for each assay $k$. ENCODE \citep{ENCODE20} provides these tracks for the cell lines we use, which
-are also profiled by Fiber-seq. All cell types share one genome, so every difference between their tracks comes
+$y_{c,k}\in\mathbb{R}_{\ge0}^{L}$ for each assay $k$. ENCODE \citep{ENCODE20} provides these tracks for the cell
+lines we use, which are also profiled by Fiber-seq. All cell types share one genome, so every difference between their tracks comes
 from cell-specific factors, which the fibers measure and the reference does not.
 
 \textbf{Observation model.} We think of each molecule $f$ as carrying an unobserved per-position value
@@ -273,8 +273,7 @@ is not an exact function of the reads the model sees.
 
 \textbf{Task.} We learn a function $g_\theta$ that maps one read and the reference to $K$ per-position values,
 $z_f=g_\theta(X_{\cdot,\cdot,f},S)\in\mathbb{R}_{\ge0}^{K\times L}$, such that $z_{f,k}(x)\approx u_{f,k}(x)$.
-Reads are processed independently: no information passes between
-the reads of a window. The stacked output $Z\in\mathbb{R}^{K\times L\times N}$ is the deliverable, an imputation of
+Reads are processed independently: no information passes between the reads of a window. The stacked output $Z\in\mathbb{R}^{K\times L\times N}$ is the deliverable, an imputation of
 every assay on every molecule. Training only ever compares an aggregate of $Z$ over the reads of a window with a
 bulk label (Section~\ref{sec:method}). The model must generalize to positions it never saw in training (held-out
 chromosomes) and to cell types whose tracks were never used. We describe everything in fold-change units here;
@@ -283,8 +282,8 @@ range of strong peaks, and Appendix~\ref{app:units} gives the exact equations.
 
 \textbf{Two supervision settings.} In the \emph{own-track} setting, a window's reads all come from one cell type
 $c$ and its label is $y_c$; this is the usual setting of bulk imputation, and it needs a separate track for every
-cell type. In the \emph{mixture} setting, that mirrors more closely a mixed sample one can expect in practice, a window pools the reads of two cell types
-$A$ and $B$ at a fixed share, and its label is the bulk track that this mixture would have. Under (A2) the fold
+cell type. In the \emph{mixture} setting, which is closer to the mixed samples met in practice, a window pools the
+reads of two cell types $A$ and $B$ at a fixed share, and its label is the bulk track that this mixture would have. Under (A2) the fold
 changes of the two populations mix linearly, weighted by the share of each cell type among the reads covering each
 position:
 \begin{equation}
@@ -293,9 +292,10 @@ y_{\mathrm{mix},k}(x)=q_A(x)\,y_{A,k}(x)+q_B(x)\,y_{B,k}(x),
 \end{equation}
 where $q_c(x)$ is the fraction of the reads covering $x$ that come from cell type $c$. We use equal shares: each
 window holds the same number of reads from each cell type (at most 50 each), so $q_A(x)\approx q_B(x)\approx\frac12$.
-The model never sees $y_A$ or $y_B$, nor which read comes from which cell type. Two caveats separate this setting from a real mixed sample. The label is
-built from two separate ENCODE experiments rather than measured on the mixture, and the shares are known and the
-same in every window, whereas a real sample has one composition that is not known.
+The model never sees $y_A$ or $y_B$, nor which read comes from which cell type. Two caveats separate this setting
+from a real mixed sample. First, the label is built from two separate ENCODE experiments rather than measured on the
+mixture. Second, the shares are known and the same in every window, whereas a real sample has one composition that is
+not known.
 
 \textbf{The trivial solution.} A model can fit every label without using any molecule-specific information, by
 predicting the label itself on every read:
@@ -307,8 +307,8 @@ where $y_k$ is the window's label: the read's own cell type's track in the own-t
 in the mixture setting. Under $H_0$ the aggregate prediction is perfect, but the per-molecule outputs carry no
 information beyond the label. Nothing in the loss rules this solution out, in either setting. What stands against it
 is generalization: on a held-out chromosome the model does not know the bulk track and must estimate it from the
-reads. We can empirically test whether the model simply learns to predict the bulk on every read,
-or whether it learns to use the reads' information to predict their own tracks. Bulk accuracy is necessary but cannot answer it, so we test the
+reads. Whether it then predicts that estimate on every read, or uses the information in each read to predict that
+molecule's own values, is an empirical question. Bulk accuracy is necessary but cannot answer it, so we test the
 hypothesis $H$, that the per-molecule outputs carry information specific to each molecule, with readouts whose value
 under $H_0$ is known (Section~\ref{sec:design}). In the mixture setting this matters twice: if SMIF-mix followed
 $H_0$, it would give the molecules of both cell types the same mixture track, and their own tracks could not be
@@ -354,8 +354,8 @@ Appendix~\ref{app:model} gives the details.
 unknown, and a single bulk track of the mixture (here H3K4me3). The reads shown are real molecules from the locus in
 (c).
 \textbf{(b)} SMIF. Every read, with the reference sequence of the window, passes through the same per-read network,
-and nothing passes between reads. Each read receives eight predicted tracks (ATAC, CTCF and six histone marks; one
-heatmap per read). The reads' predictions are averaged in fold-change units, and the average is compared with the bulk
+and nothing passes between reads. The network predicts eight tracks for each read at once (ATAC, CTCF and six histone
+marks); H3K4me3 is drawn, and the cards behind it stand for the other seven. The reads' predictions are averaged in fold-change units, and the average is compared with the bulk
 label: the mixture's track for SMIF-mix, or the cell type's own track for SMIF-own.
 \textbf{(c)} A 5\,kb window on the held-out chromosome 19 near \emph{CCNP}, where HCT116 and MCF-7 carry H3K4me3 in
 different places, and SMIF-mix, trained on HCT116 + MCF-7 mixtures only. Top: the average of SMIF-mix's predictions
@@ -373,7 +373,7 @@ and outputs eight non-negative tracks over the 5\,kb window, one per assay. It i
 transformer at its bottleneck, so that each output position can use the whole read. Reads are processed
 independently: they share the network's weights, but no information passes between them, so a read's output depends
 only on the read and the reference. We do not give the network FIRE calls \citep{Vollger24}, which are derived with
-the help of bulk data.
+the help of bulk data, as our testing on the development cell lines showed that FIRE calls actually reduce the model's accuracy.
 
 \textbf{Aggregation.} The label exists only for the window, so the reads' outputs are averaged into a bulk
 prediction. Following the observation model (Equation~\ref{eq:obs}), we average in fold-change units:
