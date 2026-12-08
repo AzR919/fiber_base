@@ -273,9 +273,9 @@ is not an exact function of the reads the model sees.
 
 \textbf{Task.} We learn a function $g_\theta$ that maps one read and the reference to $K$ per-position values,
 $z_f=g_\theta(X_{\cdot,\cdot,f},S)\in\mathbb{R}_{\ge0}^{K\times L}$, such that $z_{f,k}(x)\approx u_{f,k}(x)$.
-Reads are processed independently: no information passes between the reads of a window. The stacked output $Z\in\mathbb{R}^{K\times L\times N}$ is the deliverable, an imputation of
-every assay on every molecule. Training only ever compares an aggregate of $Z$ over the reads of a window with a
-bulk label (Section~\ref{sec:method}). The model must generalize to positions it never saw in training (held-out
+Reads are processed independently: no information passes between the reads of a window. The stacked output
+$Z\in\mathbb{R}^{K\times L\times N}$ is the deliverable, an imputation of every assay on every molecule. Training
+only ever compares an aggregate of $Z$ over the reads of a window with a bulk label (Section~\ref{sec:method}). The model must generalize to positions it never saw in training (held-out
 chromosomes) and to cell types whose tracks were never used. We describe everything in fold-change units here;
 in practice the model's outputs, the tracks and the loss are in $\operatorname{asinh}$ units, which compress the
 range of strong peaks, and Appendix~\ref{app:units} gives the exact equations.
@@ -355,8 +355,9 @@ unknown, and a single bulk track of the mixture (here H3K4me3). The reads shown 
 (c).
 \textbf{(b)} SMIF. Every read, with the reference sequence of the window, passes through the same per-read network,
 and nothing passes between reads. The network predicts eight tracks for each read at once (ATAC, CTCF and six histone
-marks); H3K4me3 is drawn, and the cards behind it stand for the other seven. The reads' predictions are averaged in fold-change units, and the average is compared with the bulk
-label: the mixture's track for SMIF-mix, or the cell type's own track for SMIF-own.
+marks); H3K4me3 is drawn, and the cards behind it stand for the other seven. The reads' predictions are averaged in
+fold-change units, and the average is compared with the bulk label: the mixture's track for SMIF-mix, or the cell
+type's own track for SMIF-own.
 \textbf{(c)} A 5\,kb window on the held-out chromosome 19 near \emph{CCNP}, where HCT116 and MCF-7 carry H3K4me3 in
 different places, and SMIF-mix, trained on HCT116 + MCF-7 mixtures only. Top: the average of SMIF-mix's predictions
 over each cell type's fibers (lines) follows the shape of that cell type's own ENCODE track (shaded), not the mixture's
@@ -372,8 +373,8 @@ top), and the examples are picked by rule from that ranking. Tracks in $\operato
 and outputs eight non-negative tracks over the 5\,kb window, one per assay. It is a convolutional U-Net with a
 transformer at its bottleneck, so that each output position can use the whole read. Reads are processed
 independently: they share the network's weights, but no information passes between them, so a read's output depends
-only on the read and the reference. We do not give the network FIRE calls \citep{Vollger24}, which are derived with
-the help of bulk data, as our testing on the development cell lines showed that FIRE calls actually reduce the model's accuracy.
+only on the read and the reference. We do not give the network FIRE calls \citep{Vollger24}: they are derived with
+the help of bulk data, and in development they added no accuracy (Appendix~\ref{app:model}).
 
 \textbf{Aggregation.} The label exists only for the window, so the reads' outputs are averaged into a bulk
 prediction. Following the observation model (Equation~\ref{eq:obs}), we average in fold-change units:
@@ -405,10 +406,11 @@ cell lines, used to design and tune everything in this paper, in two pairs: GM12
 held out for the final evaluation: HCT116 + MCF-7. Three further female cell lines with a clear inactive X
 (HG008, GM25455 and HEK293T) have Fiber-seq data but no ENCODE tracks, and serve only the X-inactivation test. The
 genome is split by chromosome: training on chr20, validation on chr22, development tests on chr21 (and chrX for X
-inactivation), and the final evaluation on chr19. H1 has no ATAC track in ENCODE. To put bulk accuracy on a scale, we
-use a replicate ceiling: from the agreement between two independent ENCODE replicates of the same cell type and assay,
-we estimate the highest correlation any prediction could reach with the track given its noise, and we report a
-model's correlation as a fraction of this ceiling (Appendix~\ref{app:data}).
+inactivation), and the final evaluation on chr19. H1 has no ATAC track in ENCODE, so the K562 + H1 mixture has no
+ATAC label. To put bulk accuracy on a scale, we use a replicate ceiling: from the agreement between
+two independent ENCODE replicates of the same cell type and assay, we estimate the highest correlation any prediction
+could reach with the track given its noise, and we report a model's correlation as a fraction of this ceiling
+(Appendix~\ref{app:data}).
 
 The final evaluation was run as a \emph{sealed test}: its protocol, with the models, the readouts, pass/fail criteria
 and the expected results, was written down before any prediction on chr19 was made, and it was scored once. The
@@ -514,10 +516,8 @@ cell types' tracks differ most, kept if they differ by roughly 1.6-fold or more.
 whether the predicted difference between the cell types has the right sign, and the fiber-origin AUC asks whether a
 read's prediction tells which cell type it came from. The differential $r$ correlates the predicted and true
 differences at every base. The biology tests are defined in Section~\ref{sec:res-molecule}, where they are reported.
-
-\textbf{Statistics.} A difference between two models is \emph{clear} if it exceeds two standard errors over training
-seeds and every pairing of their seeds has the same sign. A per-site or per-gene test \emph{passes} if the median
-effect has the expected sign with a Wilcoxon signed-rank $p<0.01$.
+We call a difference between two models \emph{clear} if it exceeds two standard errors over training seeds, and a
+biology test \emph{passes} if its effect has the expected sign with Wilcoxon $p<0.01$ (Appendix~\ref{app:metrics}).
 
 %% ================================================================================================================
 \section{Results}
