@@ -516,8 +516,25 @@ cell types' tracks differ most, kept if they differ by roughly 1.6-fold or more.
 whether the predicted difference between the cell types has the right sign, and the fiber-origin AUC asks whether a
 read's prediction tells which cell type it came from. The differential $r$ correlates the predicted and true
 differences at every base. The biology tests are defined in Section~\ref{sec:res-molecule}, where they are reported.
-We call a difference between two models \emph{clear} if it exceeds two standard errors over training seeds, and a
-biology test \emph{passes} if its effect has the expected sign with Wilcoxon $p<0.01$ (Appendix~\ref{app:metrics}).
+
+\subsection{Statistics and terms}
+\label{sec:stats}
+Every model except Rules is trained with several random seeds (Table~\ref{tab:models}), and the seed changes the
+result of a training run. We therefore use a few terms with a fixed meaning throughout the paper.
+\begin{itemize}
+  \item \emph{Seed mean.} Unless stated otherwise, a model's value is the mean over its training seeds.
+  \item \emph{Clear.} A difference between two models is clear if it exceeds two standard errors, computed from the
+    spread over seeds of both models, and every pairing of a seed of one model with a seed of the other gives a
+    difference of the same sign. Rules have one run, so their standard error comes from the other model's seeds
+    alone. A difference that is not clear is a tie: we say the two models \emph{match}, or are \emph{level}.
+  \item \emph{Passes.} A biology test gives one effect per site or gene, such as the difference in predicted CTCF
+    between footprinted and open reads at one CTCF site. The effects are averaged over seeds, and the test passes if
+    their median has the expected sign with a Wilcoxon signed-rank $p<0.01$ over sites or genes.
+  \item \emph{In every seed.} The test also passes when it is computed on each seed's predictions alone.
+  \item \emph{Endpoints} of the sealed test pass or fail by the criteria fixed in its protocol
+    (Table~\ref{tab:sealed}), which are built from the terms above.
+\end{itemize}
+Appendix~\ref{app:metrics} gives the formula for the standard error.
 
 %% ================================================================================================================
 \section{Results}
@@ -526,7 +543,7 @@ biology test \emph{passes} if its effect has the expected sign with Wilcoxon $p<
 %% three beats: SMIF-own works (feasible) -> SMIF-mix matches it (mixture is enough) -> simpler models fall short
 %% (the network is needed).
 
-\subsection{Bulk: the molecules add up to the bulk}
+\subsection{Bulk: do the molecules add up to the bulk?}
 \label{sec:res-bulk}
 %% Sources: plots/sealed/evals/evals_table.tsv and evals_deltas.tsv (Nov_29_sealed.md §3, §4, §10); dev: Dec_04.md §2.
 Table~\ref{tab:bulk} gives the bulk readouts of the final evaluation, as means over the eight assays and over seeds.
@@ -548,7 +565,7 @@ every assay; Rules come level only on H3K36me3, which follows gene bodies.}
 
 \textbf{SMIF-mix matches it.} SMIF-mix never sees a cell type's own track, only the mixture track. Its own-track
 accuracy therefore tests how well it splits the mixture into the two cell types. It is the same as SMIF-own's: own-track
-$r$ 0.611 and 0.551 (SMIF-own 0.611 and 0.553), and mixture $r$ 0.647 (0.646); no difference is clear. Most of a track's
+$r$ 0.611 and 0.551 (SMIF-own 0.611 and 0.553), and mixture $r$ 0.647 (0.646); no difference is clear (Section~\ref{sec:stats}). Most of a track's
 signal is shared by the two cell types, so a high own-track $r$ could come from the shared part alone. The
 cell-specific part is there too: given the mixture track, SMIF-mix's predictions still correlate with each cell type's
 own track (partial $r$ 0.17 in HCT116, 0.09 in MCF-7). The one clear gap is the MSE in MCF-7 (0.234 against 0.219).
@@ -597,7 +614,7 @@ But $H_0$ would score perfectly on every readout in Table~\ref{tab:bulk}, and ma
 predictions have the same average. Whether the predictions for single reads are right is the subject of
 Section~\ref{sec:res-molecule}.
 
-\subsection{Per molecule: are the predictions right?}
+\subsection{Per molecule: are the predictions correct?}
 \label{sec:res-molecule}
 %% Sources: Nov_29_sealed.md §3-7, §10; Nov_30.md §1-4; plots/sealed/log_molecules.txt (CpG flips, poised M2),
 %% plots/sealed/ctcf/ctcf_P6.tsv. Effects are medians over sites / genes of the seed-mean difference.
@@ -606,7 +623,7 @@ check is direction: whether predictions differ between molecules where they shou
 says. For each readout we know the value $H_0$ would give (Table~\ref{tab:readouts}), so a departure from it in the
 expected direction is evidence of per-molecule information. Table~\ref{tab:molecule} gives every model side by side.
 
-\textbf{The predictions come from the reads.} Both controls behave as they should (Appendix~\ref{app:controls}).
+\textbf{Library control.} First a minor point but neccessary check. Both controls behave as they should (Appendix~\ref{app:controls}).
 Between two random halves of one library, SMIF-mix's fiber-origin AUC is 0.498 in HCT116 and 0.501 in MCF-7, at
 chance. When each window's reads are replaced by reads from another window, the AUC falls from 0.595 to 0.488, the
 differential $r$ from 0.258 to 0.000, and even the own-track $r$ from 0.61 and 0.55 to 0.06 and 0.07. The reference
@@ -660,8 +677,8 @@ value $H_0$ would give every read. \textbf{(b)} Footprinted minus open reads' me
 of both cell types. \textbf{(c)} Predicted H3K4me3 on the reads of the active and the inactive X copy at 659 silenced
 promoters in three female cell lines that no model has seen (white bar: interquartile range; dot: median).
 \textbf{(d)} The same per gene, active minus inactive copy. \textbf{(e)} Every model's median effect in four tests,
-per cell type (CTCF footprint, CpG flip) or unseen cell line (X inactivation). Filled markers pass: expected sign and
-Wilcoxon $p<0.01$, for the CTCF footprint and the CpG flip in every seed. The shaded side of 0 is the expected one,
+per cell type (CTCF footprint, CpG flip) or unseen cell line (X inactivation). Filled markers pass (Section~\ref{sec:stats}),
+for the CTCF footprint and the CpG flip in every seed. The shaded side of 0 is the expected one,
 and 0 is the value of $H_0$.}
 \label{fig:molecules}
 \end{figure*}
@@ -670,7 +687,7 @@ and 0 is the value of $H_0$.}
 whose motif is protected (a footprint) should carry CTCF, and a read where the motif is accessible but unprotected
 (open) should carry less. At the CTCF sites bound in each cell type, SMIF-mix gives footprinted reads more predicted
 CTCF than open reads at the same site: a median of $+1.04$ over 609 sites in HCT116 and $+1.08$ over 529 sites in MCF-7
-($p<10^{-84}$), in every seed (Figure~\ref{fig:molecules}a,b). SMIF-own ($+0.93$ / $+0.98$) and the pretrained model
+($p<10^{-84}$). The test passes in every seed (Section~\ref{sec:stats}; Figure~\ref{fig:molecules}a,b). SMIF-own ($+0.93$ / $+0.98$) and the pretrained model
 ($+0.63$ / $+0.74$) show the same effect. Features+MLP has none: its effect has the wrong sign in every seed, although
 a footprint summary is among its inputs. Rules show the largest effect, by construction, since one of their rules
 raises CTCF on a footprinted motif.
@@ -969,12 +986,9 @@ above 0.5 shows that the model separates the cell types' molecules, but a higher
 moving every read toward its cell type's mean would raise the AUC while erasing the variation within a cell type
 that per-molecule imputation is for. The within-cell tests are there to check that variation.
 
-\textbf{Statistics.} Differences between two models use the means over their training seeds, with standard error
-$\sqrt{s_1^2/n_1+s_2^2/n_2}$ from the seed standard deviations $s$ and seed counts $n$. A difference is clear if it
-exceeds two standard errors and every pairing of one model's seed with the other's has the same sign. For Rules, which
-has one run, the standard error comes from the other model's seeds alone. A biology test is computed per site or gene,
-averaged over seeds, and passes if the median effect has the expected sign with a Wilcoxon signed-rank
-$p<0.01$ over sites or genes.
+\textbf{Statistics.} The terms \emph{clear} and \emph{passes} are defined in Section~\ref{sec:stats}. The standard
+error of a difference between two models' seed means is $\sqrt{s_1^2/n_1+s_2^2/n_2}$, from the seed standard
+deviations $s$ and seed counts $n$; for Rules, which has one run, only the other model's term is used.
 
 \section{Hand-crafted features and rules}
 \label{app:ladder}
