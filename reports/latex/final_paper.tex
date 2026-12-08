@@ -180,8 +180,8 @@ known. Real mixtures, with many cell types in unknown proportions, are left for 
 \label{sec:related}
 \textbf{Single-molecule chromatin profiling.} Fiber-seq \citep{Stergachis20} marks accessible DNA with a
 non-specific adenine methyltransferase and reads each chromatin fiber end to end with long reads. Toolkits such as
-fibertools \citep{Jha24} turn the raw adenine methylation calls of each read into per-molecule features, accessible
-patches and nucleosomes, and the same read also carries its CpG methylation. FIRE \citep{Vollger24} classifies the
+fibertools \citep{Jha24} turn the raw adenine methylation calls of each read into per-molecule features (accessible
+patches and nucleosomes), and the same read also carries its CpG methylation. FIRE \citep{Vollger24} classifies the
 accessible patches of each read to call regulatory elements on single molecules. All of these report what the
 methylation marks measure directly: accessibility, nucleosome occupancy and CpG methylation. Measuring a chosen
 protein or histone mark on single molecules takes a dedicated, antibody-directed experiment for each target, as in
@@ -195,12 +195,10 @@ denoises bulk assays with self-supervision and calibrated uncertainty. dHICA \ci
 histone-mark tracks from bulk accessibility and the DNA sequence, the bulk counterpart of our input. These methods
 output population averages, and they need bulk data from the cell type they predict for. SMIF keeps the targets,
 bulk assays from ENCODE, but changes the unit of prediction from a track to a molecule, and SMIF-mix needs only a
-sample's fibers and the bulk tracks of the sample itself. Models that predict across cell types often fail to beat
-the average of their training cell types \citep{Schreiber20Pitfall}; we return to this when we compare SMIF-mix
-with a model pretrained on other cell lines (Section~\ref{sec:discussion}).
+sample's fibers and the bulk tracks of the sample itself.
 
 \textbf{Sequence-to-function models.} Enformer \citep{Avsec21} and Borzoi \citep{Linder25} predict bulk tracks
-of many assays and cell types from the DNA sequence alone. The sequence is the same in every molecule and
+of many assays and cell types from the DNA sequence alone. The reference sequence is the same in every molecule and
 every cell type, so such models describe a cell type's average and cannot, by construction, tell two molecules at
 the same locus apart. SMIF uses the reference sequence only as context for each read; the information that
 distinguishes molecules comes from the read.
@@ -285,7 +283,7 @@ range of strong peaks, and Appendix~\ref{app:units} gives the exact equations.
 
 \textbf{Two supervision settings.} In the \emph{own-track} setting, a window's reads all come from one cell type
 $c$ and its label is $y_c$; this is the usual setting of bulk imputation, and it needs a separate track for every
-cell type. In the \emph{mixture} setting, which mirrors a mixed sample, a window pools the reads of two cell types
+cell type. In the \emph{mixture} setting, that mirrors more closely a mixed sample one can expect in practice, a window pools the reads of two cell types
 $A$ and $B$ at a fixed share, and its label is the bulk track that this mixture would have. Under (A2) the fold
 changes of the two populations mix linearly, weighted by the share of each cell type among the reads covering each
 position:
@@ -309,8 +307,8 @@ where $y_k$ is the window's label: the read's own cell type's track in the own-t
 in the mixture setting. Under $H_0$ the aggregate prediction is perfect, but the per-molecule outputs carry no
 information beyond the label. Nothing in the loss rules this solution out, in either setting. What stands against it
 is generalization: on a held-out chromosome the model does not know the bulk track and must estimate it from the
-reads, and each read carries information mostly about itself. Whether a trained model does more than paint the bulk
-on every read is therefore an empirical question. Bulk accuracy is necessary but cannot answer it, so we test the
+reads. We can empirically test whether the model simply learns to predict the bulk on every read,
+or whether it learns to use the reads' information to predict their own tracks. Bulk accuracy is necessary but cannot answer it, so we test the
 hypothesis $H$, that the per-molecule outputs carry information specific to each molecule, with readouts whose value
 under $H_0$ is known (Section~\ref{sec:design}). In the mixture setting this matters twice: if SMIF-mix followed
 $H_0$, it would give the molecules of both cell types the same mixture track, and their own tracks could not be
