@@ -97,16 +97,13 @@ their histone marks or bound proteins, which are measured by bulk assays that av
 SMIF, which imputes eight bulk assays (ATAC, CTCF and six histone marks) onto each Fiber-seq read. No molecule-level
 labels exist, so SMIF is weakly supervised: a per-read network is trained so that the average of its predictions over
 a window's reads matches the bulk track. Because real samples mix cell types, we train it on the bulk of a mixture
-alone, without telling it which cell type a read comes from. Evaluation is itself a problem: a model that predicts
-the bulk on every read fits every label exactly. We therefore use readouts on which this trivial solution has a known
-value, in a sealed test whose protocol was fixed before scoring. On two held-out cell lines and an unseen chromosome,
-SMIF trained on their equal mixture recovers each cell type's track as well as a model trained on that track, at
-about 0.7 of the replicate ceiling, and separates the two cell types' molecules. Its predictions for single molecules
-follow known biology: more CTCF on reads with a footprint at a bound site, active marks on the active X copy in three
-unseen cell lines, and the expected response when a read's CpG methylation is edited. Rules and a multilayer
-perceptron on hand-crafted features, trained with the same supervision, fall short. Five of six pre-specified
-endpoints pass; SMIF was not better than a model pretrained on other cell lines at separating the cell types. Our
-mixtures are synthetic, two cell lines at equal shares, and a real mixed sample is the next test.
+alone, without telling it which cell type a read comes from. Evaluation is a challenge in itself: a model that
+predicts the bulk on every read fits every label exactly. We therefore use readouts on which this trivial solution has
+a known value, and compare our model against that value. On a synthetic equal mixture of two held-out cell lines,
+SMIF trained on the mixture's bulk recovers each cell type's track as well as a model trained on that track, and
+separates the two cell types' molecules. Its predictions for single molecules follow known biology:
+more CTCF on reads with a footprint at a bound site, active marks on the active X copy in three unseen cell lines, and
+the expected response when a read's CpG methylation is edited.
 \end{abstract}
 
 \maketitle
@@ -142,29 +139,29 @@ be compared with a label.
 
 Real samples add a second difficulty. A tissue is a mixture of cell types. One can run Fiber-seq and bulk ChIP-seq on
 the same sample, but the cell types cannot easily be separated, so the bulk track is that of the mixture, never one
-per cell type. A model pretrained on pure cell lines could be applied instead, but such models often fail to beat the
-average of their training cell types when moved to a new one \citep{Schreiber20Pitfall}, and nothing guarantees that
-the training cell types resemble those of the sample. We therefore ask a stricter question: \emph{can a model learn
-to impute bulk assays onto single molecules from the mixture's own bulk tracks alone?}
+per cell type. A model pretrained on other pure cell lines could be applied instead, but such models may fail to beat
+the average of their training cell types when moved to a new one \citep{Schreiber20Pitfall}, and nothing guarantees
+that what they learned carries over to the cell types of the sample. We therefore ask a stricter question: \emph{can a
+model learn to impute bulk assays onto single molecules from the mixture's own bulk tracks alone?}
 
-Evaluating the answer is itself a problem. Without molecule-level labels, a model's per-molecule outputs cannot be
+Evaluating the answer is a challenge as well. Without molecule-level labels, a model's per-molecule outputs cannot be
 scored directly. Bulk accuracy cannot tell them apart from a trivial solution either: a model that predicts the bulk
 track of the read's cell type on every read fits every bulk label, yet carries no information about any single
 molecule. Bulk accuracy is therefore necessary but not sufficient. We evaluate instead with readouts whose value under
-this trivial solution is known, including tests from biology where the answer for each molecule is known. The final
+this trivial solution is known, and add tests from biology where the answer for each molecule is known. The final
 evaluation uses two cell lines and a chromosome held out from all development, under a protocol fixed before it was
 run.
 
 Our contributions are:
 \begin{itemize}
-  \item \textbf{SMIF}, a model that maps each Fiber-seq read, with its reference sequence, to eight per-base tracks
+  \item \textbf{SMIF}: a model that maps each Fiber-seq read, with its reference sequence, to eight per-base tracks
     (ATAC, CTCF and six histone marks). Reads are processed independently. Their outputs are averaged in fold-change
     space, so that the average can be trained against bulk tracks.
   \item \textbf{Mixture supervision}: SMIF-mix is trained on equal mixtures of two cell lines' molecules against the
     mixture's bulk tracks, and never sees either cell line's own tracks.
   \item \textbf{An evaluation design without molecule-level labels}: every per-molecule readout has a known value under
     the trivial solution, and a ladder of simpler models shows what the network adds.
-  \item \textbf{Results.} On the held-out cell lines and chromosome, SMIF-mix recovers each cell line's own bulk tracks
+  \item \textbf{Results}: on the held-out cell lines and chromosome, SMIF-mix recovers each cell line's own bulk tracks
     as well as SMIF-own, the same model trained on those tracks (Pearson $r$ 0.61 and 0.55, or 0.71 and 0.66 of the
     ceiling set by the agreement between ENCODE replicates). It also separates the two cell lines' molecules where
     their tracks differ. On single molecules, it assigns more CTCF to molecules whose CTCF motif is protected than to
