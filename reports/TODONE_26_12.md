@@ -4,6 +4,17 @@ What was finished, newest first: a new item goes on top. One file per month (`TO
 what was done, the result in a line, and where the details are. Open work stays in `TODO.md`. November:
 `TODONE_26_11.md`.
 
+## 9 Dec
+
+- **Dec 11 presentation:** deck SMIF-Dec26 (Google Slides, link in `Dec_11.md`). Covers the method, the input
+  ablation, the comparison with other models (bulk, replicate ceiling, per-molecule tests), discussion and
+  single-molecule examples. Its figures are made by `plots_code/26_dec_11/` into `plots/26_dec_11/`.
+- **Single-molecule examples of every model:** job `2026-12-09_00_molecules_examples` (nibi) ran `molecule_predict.py`
+  for SMIF-mix, SMIF-own, pretrained, Features+MLP and Rules on 17 chr19 loci, with the same reads for every model.
+  Figures are in `plots/26_dec_11/examples/`, data in `plots/26_dec_11/data/`.
+- **`Dec_11.md` is now the project map:** where the data, trained models, results, analysis outputs and code live on
+  nibi, and how to reuse them.
+
 ## 1 Dec
 
 - **R1a+F-S on the sealed pair (added after scoring):** trained on nibi `2026-11-29_04`–`06` (3 seeds, 15 epochs),
