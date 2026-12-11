@@ -159,7 +159,9 @@ results write-up is `reports/Nov_29_sealed.md` (and `Nov_30.md`, `Dec_04.md`). T
 |---|---|---|
 | `ablation_bulk.py`, `ablation_ctcf.py` | input ablation, bulk and CTCF footprints | `plots/26_nov_13/seeds/` |
 | `ctcf_locus.py` (`extract` on nibi, then `plot`) | one bound CTCF site, all inputs vs no FIRE | `plots/26_dec_11/ctcf_locus_ctcf_bound_306.npz` |
-| `bulk_summary.py`, `bulk_assays.py` | sealed bulk accuracy, mean and per assay | `plots/sealed/evals/evals_table.tsv`, `reports/figures/paper_figs/data/fig2_bulk.tsv` |
+| `bulk_summary.py`, `bulk_assays.py` | sealed bulk accuracy, mean and per assay (with a mean-over-assays column) | `plots/sealed/evals/evals_table.tsv`, `reports/figures/paper_figs/data/fig2_bulk.tsv` |
+| `xi_schematic.py` | how the X-inactivation test splits reads (by haplotype) and genes (drawn, no data) | — |
+| `cpg_flip.py` | the CpG-flip edit and SMIF-mix's response (CTCF, ATAC, H3K4me3; 1 kb control) | `plots/sealed/cpg/cpg_C.tsv` |
 | `mol_between.py`, `mol_ctcf.py`, `mol_xi.py`, `mol_models.py` | between cell types, CTCF footprints, X inactivation, every model on four tests | `plots/sealed/evals/`, `reports/figures/paper_figs/data/fig3_*` |
 | `mix_locus.py` | one held-out mixture locus, both lines (paper Figure 1c) | `reports/figures/paper_figs/data/fig1_*_mix.npz` |
 | `molecules_examples.sh` → `examples_data.py` (nibi) → `examples.py` | single-molecule examples: one line, mixture, 8 marks per read, every model (`plots/26_dec_11/examples/`) | `plots/26_dec_11/data/examples_<model>.npz`, `examples_bulk.npz` (about 450 MB) |

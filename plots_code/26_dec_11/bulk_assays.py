@@ -1,8 +1,8 @@
 """Dec 11 slides: bulk accuracy per assay on the sealed test (slide-size version of the paper's Figure 2).
 
 Own-track Pearson r of each model's averaged predictions with the ENCODE track of HCT116 (top) and MCF-7 (bottom) on
-chr19, per assay. Markers: mean over seeds; bars: one standard deviation over seeds. Grey bars: the replicate ceiling
-of each track.
+chr19, per assay, and in the last column the mean over the 8 assays (taken per seed, then averaged; no ceiling).
+Markers: mean over seeds; bars: one standard deviation over seeds. Grey bars: the replicate ceiling of each track.
 
 Data: reports/figures/paper_figs/data/fig2_bulk.tsv (plots_code/paper_figs/fig23_data.py).
 
@@ -26,6 +26,8 @@ DATA = "reports/figures/paper_figs/data/fig2_bulk.tsv"
 OUT = "plots/26_dec_11"
 CELLS = ["HCT116_200U", "MCF_7_200U"]
 MODELS = ["R1a-S", "Pair-S", "R1a+F-S", "DEV4NF", "MLP-S", "Rules-S"]
+COLS = style.ASSAYS + ["mean"]   # the 'mean' rows of the data: per-seed mean over the 8 assays
+COL_NAME = {**style.ASSAY_NAME, "mean": "Mean"}
 
 matplotlib.rcParams.update({"font.size": 13, "axes.labelsize": 13, "xtick.labelsize": 12, "ytick.labelsize": 11,
                             "legend.fontsize": 12, "axes.linewidth": 1.0, "xtick.major.width": 1.0,
@@ -45,8 +47,11 @@ def table():
 def panel(ax, r, ceil, cell):
     n = len(MODELS)
     off = (np.arange(n) - (n - 1) / 2) * 0.12
-    for i, a in enumerate(style.ASSAYS):
-        ax.plot([i - 0.4, i + 0.4], [ceil[(cell, a)]] * 2, color="0.6", lw=3, solid_capstyle="butt", zorder=1)
+    for i, a in enumerate(COLS):
+        if a == "mean":
+            ax.axvspan(i - 0.5, i + 0.5, color="#f3f3f3", lw=0, zorder=0)
+        else:
+            ax.plot([i - 0.4, i + 0.4], [ceil[(cell, a)]] * 2, color="0.6", lw=3, solid_capstyle="butt", zorder=1)
         for j, m in enumerate(MODELS):
             v = r.loc[(m, cell, a)]
             x = i + off[j]
@@ -55,9 +60,10 @@ def panel(ax, r, ceil, cell):
                 ax.plot([x, x], [v["mean"] - sd, v["mean"] + sd], color=style.MODEL_COL[m], lw=1.0, zorder=2)
             ax.scatter([x], [v["mean"]], s=34, marker=style.MODEL_MARK[m], color=style.MODEL_COL[m],
                        edgecolor="white" if m == "R1a-S" else style.MODEL_COL[m], linewidth=0.4, zorder=3)
-    for i in range(1, len(style.ASSAYS)):
-        ax.axvline(i - 0.5, color="0.9", lw=0.8, zorder=0)
-    ax.set_xlim(-0.55, len(style.ASSAYS) - 0.45)
+    for i in range(1, len(COLS)):
+        ax.axvline(i - 0.5, color="0.55" if COLS[i] == "mean" else "0.9", lw=1.0 if COLS[i] == "mean" else 0.8,
+                   zorder=0)
+    ax.set_xlim(-0.55, len(COLS) - 0.45)
     ax.set_ylim(-0.08, 1.0)
     ax.axhline(0, color="0.4", lw=0.8, zorder=0)
     ax.tick_params(axis="x", length=0)
@@ -72,8 +78,9 @@ def main():
     fig, axes = plt.subplots(2, 1, figsize=(10, 5.4), sharex=True)
     for ax, cell in zip(axes, CELLS):
         panel(ax, r, ceil, cell)
-    axes[1].set_xticks(range(len(style.ASSAYS)))
-    axes[1].set_xticklabels([style.ASSAY_NAME[a] for a in style.ASSAYS])
+    axes[1].set_xticks(range(len(COLS)))
+    axes[1].set_xticklabels([COL_NAME[a] for a in COLS])
+    axes[1].get_xticklabels()[-1].set_fontweight("bold")
     axes[1].tick_params(axis="x", length=0, pad=4)
     fig.text(0.012, 0.47, "Own-track Pearson r", rotation=90, va="center", ha="left", fontsize=13)
     handles = [Line2D([], [], ls="", marker=style.MODEL_MARK[m], ms=7.5, color=style.MODEL_COL[m],

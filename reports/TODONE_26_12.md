@@ -4,6 +4,16 @@ What was finished, newest first: a new item goes on top. One file per month (`TO
 what was done, the result in a line, and where the details are. Open work stays in `TODO.md`. November:
 `TODONE_26_11.md`.
 
+## 10 Dec
+
+- **Dec 11 deck revised after feedback:** less text, more figures. New figures: a mean-over-assays column in the
+  bulk per-assay plot, an X-inactivation schematic (`xi_schematic.py`) and a CpG-flip figure (`cpg_flip.py`), all in
+  `plots/26_dec_11/`. Slides reworded: model input, mixture setup, models compared (now a table), replicate ceiling
+  (no numbers, with how r and the ceiling are computed), what "passes a test" means. Speaker notes removed.
+- **SMIF+features fails the CpG-flip test on one seed:** seed 919's predicted CTCF ignores the CpG edit (−0.005 /
+  +0.017) while seeds 2 and 3 drop clearly (−0.09 to −0.27); its ATAC and H3K4me3 still respond. The features are
+  computed from the edited reads, so it is not an artifact (`plots/sealed/cpg/cpg_C.tsv`).
+
 ## 9 Dec
 
 - **Dec 11 presentation:** deck SMIF-Dec26 (Google Slides, link in `Dec_11.md`). Covers the method, the input
