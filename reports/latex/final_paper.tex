@@ -709,7 +709,7 @@ trained on, not on its supervision.
 editing reads: on accessible reads at bound CTCF sites, we methylate (or demethylate) every CpG within 100\,bp of the
 motif in the input and record the change in the predictions. Methylating lowers SMIF-mix's predicted CTCF, ATAC and
 H3K4me3 ($-0.14$, $-0.40$ and $-0.11$ in HCT116) and demethylating raises them, with $p<0.01$ in every seed and cell
-type. The same edits 1\,kb away change its predictions by at most 0.011. Every trained model responds in the same
+type. The same edits 1.5\,kb away change its predictions by at most 0.011. Every trained model responds in the same
 direction; the Rules' CTCF and ATAC rules do not use CpG methylation, so their predicted CTCF does not respond.
 
 \textbf{Poised and Polycomb regions.} At poised tiles, marked by both H3K4me3 and H3K27me3 in bulk, open reads should
@@ -851,10 +851,61 @@ comparison with bulk imputation methods, which do not predict per molecule; and 
 \bibliography{proposal}
 
 \appendix
-%% Planned appendices; sources in brackets.
 \section{Biology background}
 \label{app:bio}
-\todo{Assays and what each mark means (old draft appendix A).}
+%% Sources: proposal.tex appendix A; assay roles as used in the rules (Nov_27.md §6) and the tests (Section 5).
+\textbf{Chromatin.} In a cell, DNA is wrapped around protein spools called \emph{nucleosomes}, about 147 bases each,
+with short linkers between them. DNA together with its proteins is \emph{chromatin}, and one long DNA molecule with
+its nucleosomes is a \emph{chromatin fiber}. Stretches of DNA free of nucleosomes are \emph{accessible}: proteins
+such as transcription factors can reach them. Regulatory elements (promoters, at the start of genes, and enhancers,
+which act on genes from a distance) are usually accessible in the cells where they are active.
+
+\textbf{Histone marks and CTCF.} Nucleosomes are built from histone proteins, which carry chemical tags. A mark is
+named after the histone (H3), the amino acid (e.g.\ lysine 4, K4) and the tag (me3: three methyl groups; ac: an
+acetyl group). Different marks are found at different kinds of chromatin (Table~\ref{tab:assays}). CTCF is a protein
+that binds a specific DNA motif and organizes the genome into loops; where it is bound, it protects its motif.
+
+\textbf{DNA methylation.} Most CpGs (a C followed by a G) in the human genome carry a methyl group (5mC). CpG
+\emph{islands}, CpG-rich stretches at many promoters, are the exception: they stay unmethylated when the promoter can
+be active, and are methylated when it is permanently silenced, for example on the inactive X. Methylated CpGs at a
+CTCF motif block CTCF binding.
+
+\textbf{X inactivation.} Female cells carry two X chromosomes and silence one of them. On the inactive copy, the
+CpG-island promoters of silenced genes are methylated and closed and lack active marks; a few genes escape
+silencing, and XIST, the gene that drives it, is expressed only from the inactive copy.
+
+\textbf{Bulk assays.} ChIP-seq and ATAC-seq pool DNA from millions of cells and report, at each position, how enriched
+a mark (ChIP-seq) or accessibility (ATAC-seq) is relative to a control: the \emph{fold change}. The result is a
+\emph{track}, one number per base averaged over all the molecules of the sample. ENCODE \citep{ENCODE20} provides such
+tracks for many cell lines, cultured populations of one cell type (such as GM12878, a B-cell line, or HepG2, a liver
+cancer line).
+
+\textbf{Fiber-seq.} A methyltransferase adds a methyl group (m6A) to adenines it can reach, that is, to accessible
+bases, in the nuclei of intact cells \citep{Stergachis20}. Long-read sequencing then reads each molecule end to end
+together with its m6A marks and its native CpG methylation, so accessibility, nucleosome positions and DNA
+methylation are known for every single molecule. Processing tools call, per read, the accessible patches (MSPs) and
+the nucleosomes from the m6A pattern \citep{Jha24}, and FIRE classifies accessible patches as regulatory elements
+\citep{Vollger24}.
+
+\begin{table}[t]
+\caption{The eight assays and the chromatin each marks.}
+\label{tab:assays}
+\small
+\begin{tabular}{@{}lp{0.68\columnwidth}@{}}
+\toprule
+Assay & Where it is found \\
+\midrule
+ATAC & accessible DNA: active promoters, enhancers, bound factors \\
+CTCF & bound CTCF sites (loop anchors, insulators) \\
+H3K4me3 & active promoters, on the nucleosomes next to the start of the gene \\
+H3K27ac & active promoters and enhancers \\
+H3K4me1 & enhancers and the flanks of promoters \\
+H3K36me3 & bodies of transcribed genes \\
+H3K27me3 & Polycomb-silenced regions, often unmethylated CpG islands of developmental genes \\
+H3K9me3 & constitutive heterochromatin: repeats and zinc-finger gene clusters \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Fold-change and asinh units}
 \label{app:units}
@@ -933,7 +984,86 @@ the last epoch. The random seed changes the initialization and the windows and r
 
 \section{Data}
 \label{app:data}
-\todo{Fiber-seq libraries, ENCODE accessions, preprocessing (configs, old draft appendix B).}
+%% Sources: data_prep/encode_spec.yaml (libraries), encode_lock.yaml (accessions), encode_api.py (selection rule),
+%% regions_spec.yaml (windows), targets_spec*.yaml / build_targets.py (test targets), fiber_utils.py (encoding).
+\textbf{Fiber-seq libraries.} Each cell line has one Fiber-seq library (Table~\ref{tab:libraries}), processed with the
+FIRE pipeline (v0.1) \citep{Vollger24} on GRCh38: m6A and CpG methylation calls per read, MSPs and nucleosomes from
+fibertools \citep{Jha24}, and FIRE elements, which we do not use. Where a cell line has libraries made with
+different amounts of the methyltransferase, we use the one with 200 units per million cells. The reads of the three X-inactivation lines
+are phased: each read carries a haplotype tag and a phase-block tag, used only to split reads by X copy
+(Appendix~\ref{app:xi}).
+
+\begin{table}[t]
+\caption{Fiber-seq libraries. Run ID: the library's identifier in the Fiber-seq data release.}
+\label{tab:libraries}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Cell line & Role & Run ID & ENCODE tracks \\
+\midrule
+GM12878 & development (pair A) & -- & yes \\
+HepG2 & development (pair A) & PS01308 & yes \\
+K562 & development (pair B) & PS01370 & yes \\
+H1 & development (pair B) & PS01373 & no ATAC \\
+HCT116 & held out & PS01314 & yes \\
+MCF-7 & held out & PS01305 & yes \\
+HG008 & X inactivation & PS01682 & no \\
+GM25455 & X inactivation & PS01520 & no \\
+HEK293T & X inactivation & PS01332 & no \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Read encoding.} Each read is turned into its four channels along the window (Section~\ref{sec:problem}). m6A:
+$+1$ at an adenine (on either strand) with an m6A call, $-1$ at an A or T without one. CpG: both bases of a CpG
+covered by the read are $-1$, and the base carrying a 5mC call is set to $+1$, so a methylated CpG has one $+1$ and an
+unmethylated one two $-1$. MSPs and nucleosomes: 1 inside a call, 0 outside. Positions outside the read are 0 in every
+channel.
+
+\textbf{ENCODE tracks.} For every cell line and assay we use one ENCODE track of fold change over control on GRCh38
+(Table~\ref{tab:encode}). Among the released experiments, the file was chosen automatically, by the fewest audit errors
+and non-compliances, then the most biological replicates in the file, the fewest audit warnings and the latest
+release, and the choice was then fixed. H1 has no ATAC-seq experiment in ENCODE. For the replicate ceiling
+(Appendix~\ref{app:metrics}) we use, from the same experiments, the fold-change tracks of two single biological
+replicates (the two lowest-numbered); experiments with fewer than two have no ceiling.
+
+\begin{table*}[t]
+\caption{ENCODE experiments used, by cell line and assay (one fold-change-over-control file of each, GRCh38).}
+\label{tab:encode}
+\footnotesize
+\begin{tabular}{@{}lllllllll@{}}
+\toprule
+Cell line & ATAC & CTCF & H3K4me3 & H3K27ac & H3K4me1 & H3K36me3 & H3K27me3 & H3K9me3 \\
+\midrule
+GM12878 & ENCSR637XSC & ENCSR000AKB & ENCSR057BWO & ENCSR000AKC & ENCSR000AKF & ENCSR000AKE & ENCSR000AKD & ENCSR000AOX \\
+HepG2 & ENCSR291GJU & ENCSR607XFI & ENCSR575RRX & ENCSR000AMO & ENCSR000APV & ENCSR000AMB & ENCSR000AOL & ENCSR000ATD \\
+K562 & ENCSR868FGK & ENCSR000EGM & ENCSR000DWD & ENCSR000AKP & ENCSR000AKS & ENCSR000AKR & ENCSR000AKQ & ENCSR000APE \\
+H1 & -- & ENCSR000BNH & ENCSR814XPE & ENCSR000ANP & ENCSR000ANA & ENCSR000ANB & ENCSR000ALU & ENCSR000APZ \\
+HCT116 & ENCSR872WGW & ENCSR240PRQ & ENCSR333OPW & ENCSR000EUT & ENCSR161MXP & ENCSR091QXP & ENCSR810BDB & ENCSR179BUC \\
+MCF-7 & ENCSR422SUG & ENCSR000AHD & ENCSR000DWJ & ENCSR000EWR & ENCSR493NBY & ENCSR610IYQ & ENCSR761DLU & ENCSR999WHE \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{Windows.} Every region is 5\,kb, lies on an autosome, and leaves room for the input window inside the
+chromosome without N runs; regions overlapping the ENCODE blacklist (v2) are excluded. Training windows are drawn at
+run time on chr20 (Appendix~\ref{app:model}). The validation set is 200 windows on chr22, sampled in proportion to
+their class (the first of promoter-like, enhancer-like or CTCF-only cCREs \citep{ENCODE20} they overlap, else
+background). The test sets are every such non-overlapping 5\,kb tile of the test chromosome (chr21 in development,
+chr19 for the sealed test), and a class-stratified subset of 2,000 tiles for the costlier readouts (the random-split
+and shuffle controls).
+
+\textbf{Targets of the within-cell tests.} They are built from the genome annotation and the bulk tracks only, before
+any model is run.
+\begin{itemize}
+  \item \emph{CTCF sites:} hits of the CTCF motif (JASPAR MA0139.2, $p\le10^{-5}$). A site is \emph{bound} if it is the
+    best hit inside an ENCODE CTCF peak (conservative IDR peaks, from the same experiment as the track) of either cell
+    line of the pair, and \emph{unbound} if it lies more than 500\,bp from every peak; unbound sites are drawn to match
+    the motif scores of the bound ones.
+  \item \emph{Promoters for X inactivation:} protein-coding transcription start sites (GENCODE v44) $\pm500$\,bp on chrX,
+    without the pseudoautosomal regions and 15 genes that escape X inactivation in most cells. Those overlapping a CpG
+    island are the \emph{silenced CGI promoters}; XIST, the escape genes and chr21 promoters serve as controls.
+\end{itemize}
 
 \section{Metrics}
 \label{app:metrics}
@@ -995,19 +1125,272 @@ deviations $s$ and seed counts $n$; for Rules, which has one run, only the other
 
 \section{Hand-crafted features and rules}
 \label{app:ladder}
-\todo{The 31 features and the per-assay rules (TODO\_extended.md T11, Nov\_27.md §6).}
+%% Sources: handcrafted.py (FiberFeatures, rule_scores), models.py (RuleBaseline, MLPBaseline), configs model22-24,
+%% train05; Nov_27.md §6.
+Rules, Features+MLP and SMIF+features use the same read channels as SMIF (m6A, CpG, MSP, nucleosome; no FIRE), the
+same mixture supervision, loss, read averaging and training windows. Their rules and features have no trainable
+parameters and are computed inside the model from its inputs, so they also see the edited reads of the CpG-flip test.
+
+\textbf{Terms.} A \emph{large MSP} is a run of at least 151 consecutive MSP bases, a nucleosome-free region; the MSPs
+of fibertools include the short linkers between nucleosomes, so ``any MSP nearby'' is true almost everywhere.
+``Within $d$\,bp of $X$'' means that a base of $X$ lies within $d$ bases of the position, on the same read for read
+features and on the reference for annotations. A position is \emph{protected} if, inside a large MSP, the 15 bases
+around it have at most half the m6A rate of the 100 bases on either side (with at least 4 informative bases in the
+core): a footprint of a bound protein. The read's \emph{methylation} at a position is its fraction of methylated CpGs
+within $\pm500$\,bp, from at least 2 covered CpGs; the read is \emph{unmethylated} below 0.3, \emph{not methylated}
+below 0.5 and \emph{methylated} above 0.7, and every condition on methylation is false with fewer than 2 CpGs.
+
+\textbf{Rules.} Each rule gives a score $s\in\{0,1\}$ per read and position (Table~\ref{tab:rules}), and the read's
+output for the assay is $\mathrm{softplus}(a s+b)$. Only $a$ and $b$ are trained, 16 parameters in all, for 3 epochs
+at a learning rate of $10^{-2}$. The rules may use genome annotations on the reference: CpG islands (UCSC), protein-coding
+gene bodies and transcription start sites $\pm2$\,kb (GENCODE v44), repeats (the reference's soft-masked bases), the
+bodies of zinc-finger (ZNF) genes, and CTCF motif hits (JASPAR MA0139.2, $p\le10^{-5}$).
+
+\begin{table*}[t]
+\caption{The rules: a read scores 1 at a position that is \dots}
+\label{tab:rules}
+\small
+\begin{tabular}{@{}lp{0.47\textwidth}p{0.36\textwidth}@{}}
+\toprule
+Assay & Rule & Biology behind it \\
+\midrule
+ATAC & inside a large MSP & accessibility is what MSPs measure \\
+CTCF & within 100\,bp of a protected base of a CTCF motif hit that is within 10\,bp of an MSP & bound CTCF shields its
+  motif from the methyltransferase \\
+H3K4me3 & on a nucleosome, within 300\,bp of a large MSP and 500\,bp of a CpG island, read unmethylated & the nucleosomes
+  next to active CpG-island promoters, which stay unmethylated \\
+H3K27ac & on a nucleosome, within 1\,kb of a large MSP, read not methylated & active promoters and enhancers \\
+H3K4me1 & on a nucleosome, within 2\,kb of a large MSP, read not methylated, not within 2\,kb of a transcription start
+  site & enhancers and their flanks, depleted at the promoter itself \\
+H3K36me3 & on a nucleosome inside a gene body, read methylated & a mark of transcription; gene-body methylation
+  follows it \\
+H3K27me3 & within 1\,kb of a CpG island, read unmethylated, no large MSP within 500\,bp & Polycomb targets: closed,
+  unmethylated CpG islands \\
+H3K9me3 & inside a repeat or a ZNF gene, read methylated, no large MSP within 1\,kb & heterochromatin over repeats and
+  zinc-finger gene clusters \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{The 31 features.} They are computed per read and position from the read and the reference only, with no
+external annotation, so Features+MLP and SMIF+features see what SMIF sees (Table~\ref{tab:features}). Windows are
+centered on the position and count bases outside the read as absent. Fractions and densities divide by the window
+width; rates divide by the informative bases only, and are 0 if there are none.
+
+\begin{table}[t]
+\caption{The 31 hand-crafted features, per read and position.}
+\label{tab:features}
+\small
+\begin{tabular}{@{}p{0.82\columnwidth}r@{}}
+\toprule
+Features & Count \\
+\midrule
+Over 51, 201 and 1001\,bp: MSP fraction, nucleosome fraction, m6A rate, CpG methylation, covered-CpG density & 15 \\
+Inside an MSP; inside a large MSP; a large MSP within 100, 300, 1000 or 2000\,bp & 6 \\
+On a nucleosome and within 300 or 1000\,bp of a large MSP & 2 \\
+Protected (no motif required); a protected base within 100\,bp & 2 \\
+Reference over 201 and 1001\,bp: GC fraction, CpG density, CpG observed/expected (capped at 3) & 6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Models.} Features+MLP applies, at each position of a read, a multilayer perceptron with two hidden layers of 64
+units (GELU) to the 31 features (6.7 thousand parameters), with no spatial filters beyond the fixed windows. SMIF+features
+is SMIF with the 31 features added to the read's input channels. Both are trained like SMIF-mix (Appendix~\ref{app:model}).
 
 \section{Input ablations}
 \label{app:ablations}
-\todo{Which fiber inputs carry each assay (Nov\_13\_extended.md §6; old draft appendix C).}
+%% Sources: Nov_13_extended.md §6 and §10 (bulk, both seeds), Nov_20.md (molecule tests per input),
+%% plots/26_nov_13/seeds/seeds_molecules.tsv; old draft final_paper_18nov.tex appendix C.
+Which read inputs does the network use, and for which assays? We trained five versions of the development model that
+differ only in their input channels: \emph{all inputs} (m6A, CpG, MSP, nucleosome and FIRE), \emph{no FIRE} (the inputs
+of every model in this paper), \emph{m6A + CpG} (no fibertools call at all), \emph{no accessibility} (CpG methylation
+and the reference only) and \emph{no CpG} (all inputs except CpG methylation). Each was trained like the pretrained
+model, on the own tracks of the four development cell lines, with two seeds (919 and 2), and evaluated on chr21.
+
+\begin{table}[t]
+\caption{Input ablations: own-track $r$ in the development cell lines on chr21, mean of two seeds. One training moves
+these values by about 0.003--0.013.}
+\label{tab:ablations}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Assay & No FIRE & All & m6A+CpG & No acc. & No CpG \\
+\midrule
+ATAC & 0.77 & 0.76 & 0.77 & 0.62 & 0.76 \\
+CTCF & 0.40 & 0.39 & 0.39 & 0.31 & 0.39 \\
+H3K4me3 & 0.52 & 0.53 & 0.53 & 0.48 & 0.49 \\
+H3K27ac & 0.51 & 0.49 & 0.51 & 0.40 & 0.46 \\
+H3K4me1 & 0.56 & 0.53 & 0.57 & 0.40 & 0.52 \\
+H3K36me3 & 0.48 & 0.48 & 0.49 & 0.47 & 0.24 \\
+H3K27me3 & 0.45 & 0.44 & 0.45 & 0.41 & 0.36 \\
+H3K9me3 & 0.39 & 0.39 & 0.39 & 0.30 & 0.39 \\
+\midrule
+Mean & 0.50 & 0.49 & 0.50 & 0.42 & 0.44 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Bulk} (Table~\ref{tab:ablations}).
+\begin{itemize}
+  \item \emph{The fibertools calls add nothing.} No FIRE and m6A + CpG are level with each other, and adding FIRE
+    lowers H3K27ac and H3K4me1 by 0.02--0.03 in both seeds. The network gets what it needs from the raw m6A and CpG
+    calls.
+  \item \emph{m6A carries the accessibility-type assays.} Without it, ATAC, H3K4me1, H3K27ac, CTCF and H3K9me3 drop by
+    0.09--0.16 in the development lines, and more in cell lines the models were not trained on (H9, HCT116 and MCF-7 on
+    chr21: ATAC $-0.21$, H3K4me1 $-0.19$, CTCF $-0.14$ against all inputs, in both seeds).
+  \item \emph{CpG methylation carries H3K36me3 and H3K27me3.} Without it H3K36me3 halves ($-0.24$), consistent with
+    gene-body methylation following H3K36me3, and H3K27me3 drops by 0.09. H3K4me3 loses a little without either input,
+    so it uses both; CTCF and H3K9me3 do not need CpG methylation.
+\end{itemize}
+
+\begin{table*}[t]
+\caption{CTCF footprints at bound sites for every input set, development cell lines GM12878 / K562, for each seed:
+per-site median of the mean predicted CTCF on footprinted reads minus that on open reads. CTCF $-$ ATAC: the same
+difference of predicted CTCF minus that of predicted ATAC, a check of specificity. Unbound sites: the CTCF difference
+at unbound motif hits, expected near 0.}
+\label{tab:ctcf-ablations}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+& \multicolumn{2}{c}{Footprinted $-$ open, CTCF} & \multicolumn{2}{c}{CTCF $-$ ATAC} & Unbound sites \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-6}
+Inputs & seed 919 & seed 2 & seed 919 & seed 2 & seed 919 \,\textbar\, seed 2 \\
+\midrule
+No FIRE & \textbf{+1.14 / +0.84} & \textbf{+0.95 / +0.68} & \textbf{+0.67 / +0.54} & \textbf{+0.85 / +0.63} &
+$-0.07$ / $-0.06$ \,\textbar\, $-0.03$ / $-0.05$ \\
+All inputs & +0.11 / +0.04 & +0.73 / +0.44 & +0.02 / +0.05 & +0.23 / +0.21 & $-0.02$ / $-0.01$ \,\textbar\, $-0.06$ /
+$-0.08$ \\
+m6A + CpG & +0.26 / +0.20 & +0.56 / +0.58 & +0.20 / +0.14 & +0.55 / +0.50 & $-0.05$ / $-0.03$ \,\textbar\, $-0.01$ /
+$+0.02$ \\
+No CpG & +0.18 / +0.10 & +0.75 / +0.46 & $-0.12$ / $-0.02$ & +0.33 / +0.31 & $-0.08$ / $-0.08$ \,\textbar\,
+$-0.09$ / $-0.10$ \\
+No accessibility & 0.00 / 0.00 & 0.00 / 0.01 & 0.00 / 0.00 & 0.00 / 0.00 & $-0.01$ / 0.00 \,\textbar\, $-0.01$ /
+$-0.01$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{CTCF footprints} (Table~\ref{tab:ctcf-ablations}). Every input set with m6A gives footprinted reads more
+predicted CTCF than open reads, and the model without accessibility, which cannot see a footprint, gives none, as it
+should. But the size of the effect changes 2--10$\times$ between the two seeds for every input set except no FIRE, and
+in at least one seed it is barely larger than the ATAC effect, so not specific to CTCF. Only no FIRE gives a large,
+CTCF-specific effect in both seeds. A likely reason, which two seeds cannot establish: FIRE elements are called by a
+classifier trained with CTCF ChIP-seq peaks, so with FIRE in the input a model can take ``this is a CTCF site'' from
+that channel instead of from the m6A pattern on the read. The seed-to-seed variation also shows that equal bulk
+accuracy does not fix the per-molecule pattern, which is why the per-molecule tests of the paper require the effect
+in every seed.
+
+\textbf{X inactivation} (GM12878, phased over the whole chromosome). Every input set puts the active marks higher on the
+active copy at 82--91\% of silenced promoters in both seeds, including the model without accessibility, so either
+input alone suffices. H3K9me3 is stable only without CpG input (86\% in both seeds) and varies between seeds with it
+(21--76\%). H3K27me3 fails for every input set (17--35\%), as it did for every development model
+(Appendix~\ref{app:dev}).
 
 \section{Development results}
 \label{app:dev}
-\todo{Both dev pairs: bulk, T3, biology tests, seeds (Dec\_04.md §2, Nov\_27.md).}
+%% Sources: plots/26_dec_04/bulk/bulk_table.tsv (Dec_04.md §2), plots/26_nov_27/ladder/ladder_table.tsv and
+%% plots/26_nov_27/seeds/ (Nov_27.md §3, §6). Final values with 3 seeds for SMIF+features.
+Before the sealed test, every model was trained and evaluated on the two development pairs, GM12878 + HepG2 (pair A)
+and K562 + H1 (pair B), on chr21. The models are the same as in the main comparison, trained on the pair they are
+scored on; in place of the pretrained model, SMIF-own is trained on the own tracks of all four development lines
+(\emph{SMIF-own, 4 lines}), which includes the pair. Table~\ref{tab:dev} gives the bulk and between-cell readouts. On
+pair B there is no ATAC label (H1 has no ATAC track), so ATAC is left out of its readouts.
+
+\begin{table*}[t]
+\caption{Development pairs on chr21: A = GM12878 + HepG2, B = K562 + H1. Fraction of the replicate ceiling per cell
+line, mixture $r$ and the between-cell readouts per pair; means over seeds, averaged over assays.}
+\label{tab:dev}
+\small
+\begin{tabular}{@{}lccccccccccccc@{}}
+\toprule
+& & \multicolumn{4}{c}{Fraction of ceiling} & \multicolumn{2}{c}{Mixture $r$} & \multicolumn{2}{c}{Fiber-origin AUC} &
+\multicolumn{2}{c}{Sign accuracy} & \multicolumn{2}{c}{Differential $r$} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}\cmidrule(l){13-14}
+Model & Seeds & GM12878 & HepG2 & K562 & H1 & A & B & A & B & A & B & A & B \\
+\midrule
+SMIF-mix & 3 & 0.64 & 0.75 & 0.65 & 0.67 & 0.63 & 0.53 & 0.642 & 0.664 & 0.754 & 0.789 & 0.338 & 0.272 \\
+SMIF-own & 3 & 0.65 & 0.75 & 0.66 & 0.68 & 0.63 & 0.53 & 0.648 & 0.676 & 0.797 & 0.844 & 0.367 & 0.328 \\
+SMIF-own, 4 lines & 2 & 0.62 & 0.72 & 0.66 & 0.65 & 0.60 & 0.51 & 0.631 & 0.653 & 0.739 & 0.785 & 0.333 & 0.290 \\
+SMIF+features & 3 & 0.63 & 0.73 & 0.64 & 0.66 & 0.62 & 0.53 & 0.636 & 0.636 & 0.765 & 0.745 & 0.328 & 0.265 \\
+Features+MLP & 3 & 0.45 & 0.55 & 0.41 & 0.46 & 0.47 & 0.36 & 0.620 & 0.604 & 0.763 & 0.711 & 0.266 & 0.135 \\
+Rules & 1 & 0.34 & 0.36 & 0.28 & 0.30 & 0.32 & 0.23 & 0.543 & 0.502 & 0.598 & 0.381 & 0.135 & 0.044 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{Bulk.} SMIF-mix and SMIF-own are level: their own-track $r$, fraction of ceiling and mixture $r$ differ by at
+most 0.015, with no difference clear. Only the MSE is slightly lower for SMIF-own ($-0.006$ to $-0.011$), which is
+trained on these exact tracks and so gets their scale right. SMIF-own on four lines is slightly below SMIF-mix
+(clearly on HepG2, H1 and the pair A mixture), possibly because the two cell lines of a pair get only half of its
+training. SMIF+features equals SMIF-mix. Features+MLP is 0.13--0.18 lower in own-track $r$ and Rules 0.21--0.33
+lower, on every cell line. Rules beat Features+MLP only where an annotation carries the signal, in some cell lines:
+H3K36me3 (gene bodies) and H3K4me3 (CpG islands).
+
+\textbf{Between cell types.} Here mixture supervision costs more than on the sealed pair. SMIF-own is clearly ahead
+of SMIF-mix on sign accuracy ($+0.04$ / $+0.06$) and differential $r$ ($+0.03$ / $+0.06$) on both pairs, and on the
+fiber-origin AUC on pair B ($+0.012$); SMIF-mix is at the level of SMIF-own on four lines. Features+MLP separates the
+molecules less well (AUC 0.62 / 0.60, differential $r$ 0.27 / 0.14), and Rules hardly at all. Features+MLP's sign
+accuracy alone looks competitive; its differential $r$ shows that it often gets the direction without the profile.
+
+\textbf{Within cells.}
+\begin{itemize}
+  \item \emph{CTCF footprints.} SMIF-mix gives footprinted reads more predicted CTCF than open reads in every cell line
+    (seed means 0.51--0.87), and so does SMIF-own (0.58--0.83). The effect varies between seeds: one SMIF-own seed on
+    pair A has none in either cell line (0.01 and $-0.11$), and one SMIF-mix seed on pair B none in K562 (0.02). Adding
+    the features weakens it (SMIF+features 0.07--0.58), and Features+MLP has none at all ($-0.02$ to $-0.35$), although
+    a footprint feature is among its inputs. Rules show the largest effect (2.1--2.5), by construction: their CTCF rule
+    is the test's own label.
+  \item \emph{CpG flips.} Methylating the CpGs at a bound CTCF motif lowers predicted CTCF in every trained model,
+    Features+MLP included, and the same edit 1.5\,kb away does almost nothing; the Rules do not respond, since their
+    CTCF rule does not use methylation. The direction alone therefore does not separate the network from a small model
+    on read summaries.
+  \item \emph{X inactivation} (GM12878, phased over the whole chromosome). Every model puts ATAC, H3K4me3 and H3K27ac
+    higher on the active copy at 0.85--0.91 of the silenced CpG-island promoters; no difference between models is
+    clear. For H3K27me3 the fraction is near or below 0.5 for every model, so in development no model clearly put it
+    on the inactive copy.
+\end{itemize}
 
 \section{X inactivation with block phasing}
 \label{app:xi}
-\todo{Per-block Xi call and its validation on GM12878 (Dec\_04.md §3).}
+%% Sources: Dec_04.md §3 (rule, validation), plots_code/26_dec_04/xi_blocks.py, plots/sealed/xi/xi_tests.tsv.
+In GM12878 the reads are phased over the whole X chromosome, and which haplotype is the inactive X (Xi) is known from
+XIST. The three X-inactivation cell lines of the sealed test are phased only in short blocks (median 2 promoters per
+block), and the haplotype labels of two blocks are unrelated, so the Xi has to be called block by block, from the
+reads alone and without biasing the test. The rule was fixed and validated on GM12878 before the sealed cell lines
+were used.
+
+\textbf{The rule.} For each promoter with at least 5 reads carrying a methylation call (at least 3 covered CpGs) on
+each haplotype, the \emph{signal} is the mean CpG methylation of its haplotype-2 reads minus that of its haplotype-1
+reads; silenced CpG-island promoters count as they are (methylated on the Xi), and XIST counts negated (unmethylated
+on the Xi). For a tested gene, the signal is averaged over the \emph{other} informative promoters of its block, so the
+gene's own methylation never decides its Xi. An average of at least 0.2 calls haplotype 2 the Xi, at most $-0.2$
+haplotype 1, and in between the gene is dropped. The test then compares the predictions on the two copies gene by gene
+(Section~\ref{sec:res-molecule}).
+
+\textbf{Validation on GM12878.} Each GM12878 promoter was given the phase block it has in a sealed cell line (only the
+block layout was read from those cells, from their reads' tags), each block's haplotype labels were swapped at
+random, and the rule's calls were compared with the chromosome-wide truth, for all 14 development runs of the test
+and the layouts of all three cell lines.
+\begin{itemize}
+  \item \emph{The calls are right}: 0.995, 1.000 and 0.995 of the calls agree with the truth, and the same calls are
+    made whatever the random swaps.
+  \item \emph{About half of the genes get a call}: 45\%, 52\% and 49\% of the 425 silenced CpG-island genes scored
+    chromosome-wide. Most of the others are alone in their block, or in a block whose other promoters show no
+    methylation difference between the haplotypes; a looser margin would only add errors.
+  \item \emph{The result carries over}: for every model and seed, the fraction of genes with the expected direction is
+    within 0.05 of the chromosome-wide value, but never lower ($+0.006$ to $+0.046$). The called genes lie in
+    well-silenced blocks, so the selection favors clear genes; this affects all models alike.
+  \item \emph{Nulls}: on chr21, where there is no allele-specific methylation, the rule makes no call, and with a random
+    orientation per block the fraction is 0.46--0.56.
+\end{itemize}
+Only 1--8 escape and pseudoautosomal genes get a call, since they sit in blocks without silenced neighbors, so their
+control does not use the Xi call: it asks whether their two copies differ less, in absolute value, than those of
+silenced genes. It passed for all five marks in every run and layout, as with chromosome-wide phasing.
+
+\textbf{Sealed cell lines.} The rule calls the Xi for 280, 172 and 207 silenced CpG-island genes in HG008, GM25455 and
+HEK293T. With a random orientation per block, SMIF-mix's differences fall to near zero and its active marks fail the
+test, as they should.
 
 \section{Controls for the between-cell readouts}
 \label{app:controls}

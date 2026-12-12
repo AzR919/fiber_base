@@ -2,7 +2,7 @@
 
 Left: the edit, drawn by hand. An accessible read at a bound CTCF site; every CpG within 100 bp of the motif is set to
 methylated (or to unmethylated) in the input, and the model is run again on the edited read. Control: the same edit
-on CpGs 1 kb away from the motif.
+on CpGs 1.5 kb away from the motif.
 Right: SMIF-mix's response on the sealed test (chr19, bound sites, accessible reads): per site, the median change of
 predicted CTCF, ATAC and H3K4me3 over the site's edited reads; bar = median over sites, mean over seeds and the two
 cell lines; dots = each seed in each cell line (blue HCT116, vermillion MCF-7).
@@ -32,8 +32,8 @@ MODEL = "R1a-S"                                # SMIF-mix
 ASSAYS = ["ctcf", "atac", "h3k4me3"]
 MODES = [("meth", "methylate", S.FEATURE["CpG"], None),
          ("unmeth", "demethylate", "#9a9a9a", None),
-         ("meth_distal", "methylate 1 kb away", "white", S.FEATURE["CpG"]),
-         ("unmeth_distal", "demethylate 1 kb away", "white", "#9a9a9a")]
+         ("meth_distal", "methylate 1.5 kb away", "white", S.FEATURE["CpG"]),
+         ("unmeth_distal", "demethylate 1.5 kb away", "white", "#9a9a9a")]
 CELL_COL = {"HCT116_200U": S.CELL["HCT116_200U"], "MCF-7_200U": S.CELL["MCF_7_200U"]}
 UNMETH = "#c8c8c8"
 
@@ -64,7 +64,7 @@ def schematic(ax):
     ax.text(53, 21.5, "set every CpG within 100 bp\nto methylated (or unmethylated)", ha="left", va="center",
             fontsize=10.5)
     read(ax, 11, [S.FEATURE["CpG"]] * 6, "the same read, edited: run the model again")
-    ax.text(4, 2.5, "control: the same edit on CpGs 1 kb away", fontsize=10.5, color="0.35", ha="left",
+    ax.text(4, 2.5, "control: the same edit on CpGs 1.5 kb away", fontsize=10.5, color="0.35", ha="left",
             va="center")
     hs = [Line2D([], [], ls="", marker="|", ms=11, mew=2.4, color=S.FEATURE["CpG"], label="methylated CpG"),
           Line2D([], [], ls="", marker="|", ms=11, mew=2.4, color=UNMETH, label="unmethylated CpG")]

@@ -4,6 +4,15 @@ What was finished, newest first: a new item goes on top. One file per month (`TO
 what was done, the result in a line, and where the details are. Open work stays in `TODO.md`. November:
 `TODONE_26_11.md`.
 
+## 12 Dec
+
+- **Paper appendix finished** (`reports/latex/final_paper.tex`, PDF in `reports/paper/`): biology background with an
+  assay table, data (Fiber-seq libraries, ENCODE accessions and selection rule, windows, test targets), the rules and
+  31 features, input ablations (bulk and CTCF footprints, both seeds), development results on both pairs, and the
+  block-phasing Xi call with its GM12878 validation. No TODOs left in the paper.
+- **CpG-flip control is 1.5 kb from the motif, not 1 kb:** the sealed jobs use `molecule_predict.py`'s default
+  `--perturb_shift 1500`. Fixed in the paper's results text and in `cpg_flip.py` (figure re-rendered).
+
 ## 10 Dec
 
 - **Dec 11 deck revised after feedback:** less text, more figures. New figures: a mean-over-assays column in the
