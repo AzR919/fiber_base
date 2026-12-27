@@ -25,10 +25,10 @@ DATA = "plots/26_nov_13/seeds/seeds_effects.tsv"
 OUT = "plots/26_dec_11"
 GROUP = "dev"
 
-# ablation -> label, colour. Colours follow what was removed: CpG pink and accessibility green as in the paper's
-# fiber glyphs; the two models that keep both inputs in greys (no FIRE, the one kept, darkest).
-ABL = [("noFIRE", "No FIRE", "#111111"),
-       ("m6aCpG", "m6A + CpG only", "#9a9a9a"),
+# ablation -> label, colour. Colours follow what was removed: CpG dark and accessibility green as in the paper's
+# fiber glyphs; the two models that keep both inputs in greys (no FIRE, the one kept, darker).
+ABL = [("noFIRE", "No FIRE", "#5a5a5a"),
+       ("m6aCpG", "m6A + CpG only", "#a8a8a8"),
        ("noAcc", "No accessibility (CpG only)", style.FEATURE["MSP"]),
        ("noCpG", "No CpG methylation", style.FEATURE["CpG"])]
 ORDER = ["all"] + ["atac", "h3k4me1", "h3k27ac", "ctcf", "h3k9me3", "h3k4me3", "h3k27me3", "h3k36me3"]

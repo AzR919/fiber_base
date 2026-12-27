@@ -4,6 +4,20 @@ What was finished, newest first: a new item goes on top. One file per month (`TO
 what was done, the result in a line, and where the details are. Open work stays in `TODO.md`. November:
 `TODONE_26_11.md`.
 
+## 26 Dec
+
+- **m6A and CpG colours swapped to the Fiber-seq convention** (checked against the papers in
+  `SFU/2026M/Directed Reading/Lit`: m6A is purple in Stergachis 2020 Fig. 2E, fibertools Jha 2024 Fig. 1G and FIRE
+  Vollger 2024 Fig. 1a; FIRE draws mCpG dark brown). In `plots_code/paper_figs/style.py`: m6A is now pink
+  (`#CC79A7`) and methylated CpG dark (`#1a1a1a`); they were the other way round. Knock-on fixes so nothing collides:
+  the X-inactivation active copy is lighter grey (the inactive copy follows the CpG colour), the "No FIRE" and
+  "m6A + CpG" ablations moved to mid greys (black is now CpG), `ctcf_locus.py` paints FIRE pale orange so the pink
+  m6A stays legible over it, `examples.py` draws H3K4me1 in brown, and `cpg_flip.py` outlines the CTCF motif instead
+  of filling it black. Everything with local data was re-rendered into `plots/26_dec_11/`.
+- **Still to re-render on nibi:** the paper's Figure 1 (`plots_code/paper_figs/fig1.py`, read glyphs) and Figure 3
+  (`fig3.py`, X-copy colours), then rebuild `reports/paper/final_paper.pdf`. Both fail on the local Python (its
+  numpy cannot read the pickled npz arrays; its matplotlib lacks `set_ticks(linespacing=)`).
+
 ## 12 Dec
 
 - **Paper appendix finished** (`reports/latex/final_paper.tex`, PDF in `reports/paper/`): biology background with an

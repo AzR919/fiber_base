@@ -88,7 +88,8 @@ def plot():
         img[(z["fire"] == 1) & mask] = 5
     img[(z["nuc"] == 1) & mask] = 3
     img[(z["m6a"] == 1) & mask] = 4
-    in_cols = ["#ffffff", "#f2f2f2", "#8fd3bd", style.FEATURE["nuc"], "#1a1a1a", "#f39b9b"]
+    # FIRE is a pale background: m6A (pink) is painted over it and has to stay legible
+    in_cols = ["#ffffff", "#f2f2f2", "#8fd3bd", style.FEATURE["nuc"], style.FEATURE["m6A"], "#fdbe85"]
     preds = [z[f"pred_{k}"] for k, _ in SHOW]
     v = np.concatenate([p[np.isfinite(p)] for p in preds])
     vmin, vmax = np.percentile(v, 1), np.percentile(v, 99)

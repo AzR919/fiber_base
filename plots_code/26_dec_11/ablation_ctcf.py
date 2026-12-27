@@ -30,8 +30,8 @@ CELLS = [("GM12878", "GM12878"), ("K562_200U", "K562")]
 
 # same colours as ablation_bulk.py; the all-inputs model in blue
 MODELS = [("DEV4", "All inputs", "#0072B2"),
-          ("noFIRE", "No FIRE", "#111111"),
-          ("m6aCpG", "m6A + CpG\nonly", "#9a9a9a"),
+          ("noFIRE", "No FIRE", "#5a5a5a"),
+          ("m6aCpG", "m6A + CpG\nonly", "#a8a8a8"),
           ("noCpG", "No CpG", style.FEATURE["CpG"]),
           ("noAcc", "CpG only\n(no m6A)", style.FEATURE["MSP"])]
 

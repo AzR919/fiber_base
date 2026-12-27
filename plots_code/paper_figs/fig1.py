@@ -103,7 +103,7 @@ def blank(ax, xlim=(0, 1), ylim=(0, 1)):
 
 def draw_fiber(ax, inp, mask, y, x0=0, x1=L, h=0.32, x_off=0.0, x_scale=1.0, ticks=True, lw_line=0.5):
     """A Fiber-seq molecule as measured: its span as a line, nucleosomes (grey), accessible patches (green), and
-    optionally m6A ticks and methylated CpGs (pink). Drawn in data units: position p -> x_off + (p - x0) * x_scale."""
+    optionally m6A ticks (pink) and methylated CpGs (dark). Drawn in data units: position p -> x_off + (p - x0) * x_scale."""
     X = lambda p: x_off + (p - x0) * x_scale
     sl = slice(x0, x1)
     m = mask[sl]

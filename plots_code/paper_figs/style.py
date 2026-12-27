@@ -19,9 +19,13 @@ CELL = {"HCT116_200U": "#0072B2", "MCF_7_200U": "#D55E00"}       # cell A blue, 
 CELL_NAME = {"HCT116_200U": "HCT116", "MCF_7_200U": "MCF-7"}
 MIX = "#3a3a3a"              # the mixture's bulk track
 BULK_FILL = 0.82             # grey level of an ENCODE track drawn as a filled area
-FEATURE = {                  # what Fiber-seq measures on a molecule
-    "m6A": "#1a1a1a",            # methylated adenine (accessible base)
-    "CpG": "#CC79A7",            # methylated CpG
+# What Fiber-seq measures on a molecule. m6A pink/purple and 5mC dark follows the Fiber-seq papers: m6A is purple in
+# Stergachis 2020 (Fig. 2E, "m6A-modified bases are marked in purple dashes"), in fibertools (Jha 2024, Fig. 1G) and
+# in FIRE (Vollger 2024, Fig. 1a); FIRE draws mCpG dark brown (Fig. 1a,b). We keep the Okabe-Ito pink for m6A, which
+# is colour-blind safe and stays clear of the purple used for the pretrained model, and near-black for 5mC.
+FEATURE = {
+    "m6A": "#CC79A7",            # methylated adenine (accessible base)
+    "CpG": "#1a1a1a",            # methylated CpG (5mC)
     "CpG_un": "#d9d9d9",         # unmethylated CpG
     "MSP": "#009E73",            # accessible patch
     "nuc": "#b8b8b8",            # nucleosome
@@ -44,7 +48,7 @@ MODEL_HOLLOW = set()        # markers drawn with a white face (none; open marker
 
 # a read's state at a CTCF motif; the two copies of an X-linked gene
 STATE = {"footprint": "#1a1a1a", "open": FEATURE["MSP"], "nucleosome": FEATURE["nuc"]}
-XCOPY = {"Xa": "#4d4d4d", "Xi": FEATURE["CpG"]}     # the inactive copy is the methylated one
+XCOPY = {"Xa": "#9a9a9a", "Xi": FEATURE["CpG"]}     # the inactive copy is the methylated one (dark, as 5mC)
 XCELL_NAME = {"HG008_3E4": "HG008", "GM25455_LCL": "GM25455", "HEK293T_200U": "HEK293T"}
 EXPECT_FILL = "#e9f3ee"      # background on the side of 0 that biology expects
 

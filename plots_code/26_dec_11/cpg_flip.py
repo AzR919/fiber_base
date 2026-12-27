@@ -45,7 +45,8 @@ def read(ax, y, cpg_col, label, motif_x=50, n_cpg=6):
     """One accessible read across a CTCF motif with its CpGs near the motif in the given colours."""
     ax.plot([4, 96], [y, y], color="0.25", lw=1.3, solid_capstyle="butt", zorder=1)
     ax.add_patch(Rectangle((28, y - 0.9), 44, 1.8, color=S.FEATURE["MSP"], lw=0, zorder=2))
-    ax.add_patch(Rectangle((motif_x - 3, y - 1.3), 6, 2.6, color="0.1", lw=0, zorder=3))
+    # outlined, not filled: the CpG ticks just below it are solid dark (5mC)
+    ax.add_patch(Rectangle((motif_x - 3, y - 1.3), 6, 2.6, fc="white", ec="0.1", lw=1.2, zorder=3))
     xs = [34, 39, 44, 57, 62, 67][:n_cpg]
     for x, c in zip(xs, cpg_col):
         ax.plot([x, x], [y - 3.2, y - 1.5], color=c, lw=2.4, solid_capstyle="butt", zorder=4)

@@ -146,8 +146,8 @@ def short(gene):
 # ------------------------------------------------------------------------------------------------ figures
 # ------------------------------------------------------------------------------------------------ reads
 def draw_read(ax, inp, mask, L, h=0.32):
-    """A Fiber-seq read as measured: span (line), nucleosomes (grey), accessible patches (green), m6A as black ticks
-    above and methylated CpGs as pink ticks below, the same size, so both are easy to see."""
+    """A Fiber-seq read as measured: span (line), nucleosomes (grey), accessible patches (green), m6A as pink ticks
+    above and methylated CpGs as dark ticks below, the same size, so both are easy to see."""
     from matplotlib.patches import FancyBboxPatch, Rectangle
     ax.set_xlim(0, L)
     ax.set_ylim(-1, 1)
@@ -261,7 +261,8 @@ def fig_single(m, b, assays, locus, gene, assay, cell, what):
 
 
 MARK_ORDER = ["atac", "ctcf", "h3k4me3", "h3k27ac", "h3k4me1", "h3k36me3", "h3k27me3", "h3k9me3"]
-MARK_COL = {"atac": "#009E73", "ctcf": "#56B4E9", "h3k4me3": "#D55E00", "h3k27ac": "#E69F00", "h3k4me1": "#CC79A7",
+# h3k4me1 is brown, not the Okabe-Ito pink: pink means m6A on the read glyphs drawn in the same figure
+MARK_COL = {"atac": "#009E73", "ctcf": "#56B4E9", "h3k4me3": "#D55E00", "h3k27ac": "#E69F00", "h3k4me1": "#8c564b",
             "h3k36me3": "#0072B2", "h3k27me3": "#6a3d9a", "h3k9me3": "#555555"}
 
 
